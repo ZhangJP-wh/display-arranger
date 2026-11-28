@@ -27,6 +27,18 @@ final class ArrangementLogicTests: XCTestCase {
         XCTAssertFalse(SettingsLabels.isDoneControl("完成排列显示器"))
         XCTAssertTrue(SettingsLabels.isArrangementCanvas("Arrangement View"))
         XCTAssertTrue(SettingsLabels.isArrangementCanvas("排列视图"))
+        XCTAssertTrue(SettingsLabels.isAddDisplayControl("+"))
+        XCTAssertTrue(SettingsLabels.isAddDisplayControl("添加显示器"))
+        XCTAssertTrue(SettingsLabels.isLinkKeyboardSection("连接键盘和鼠标至"))
+        XCTAssertTrue(SettingsLabels.isLinkKeyboardSection("Link Keyboard and Mouse to"))
+        XCTAssertFalse(SettingsLabels.isLinkKeyboardSection("镜像鼠标至"))
+        XCTAssertTrue(SettingsLabels.isMirrorSection("镜像鼠标至"))
+        XCTAssertTrue(SettingsLabels.isMirrorSection("镜像显示器至"))
+        XCTAssertFalse(SettingsLabels.isMirrorSection("连接键盘和鼠标至"))
+        XCTAssertTrue(SettingsLabels.isPeerComputer("Ping的Mac mini"))
+        XCTAssertTrue(SettingsLabels.isPeerComputer("Redmi 27 NU"))
+        XCTAssertFalse(SettingsLabels.isPeerComputer("张吉平的iPad"))
+        XCTAssertFalse(SettingsLabels.isPeerComputer("Zhangjp的MacBook Air"))
     }
 
     func testNamedPairIgnoresExtraTile() {
@@ -77,10 +89,20 @@ final class ArrangementLogicTests: XCTestCase {
         XCTAssertFalse(plan.unplaceable)
     }
 
-    func testMildCenterOffsetStillCorrect() {
+    func testSmallCenterOffsetStillCorrect() {
+        let top = CGRect(x: 60, y: 40, width: 180, height: 100)
+        let bottom = CGRect(x: 107, y: 138, width: 90, height: 60)
+        XCTAssertTrue(ArrangementPlanner.isCorrect(top: top, bottom: bottom))
+    }
+
+    func testVisibleCenterOffsetNeedsDrag() {
         let top = CGRect(x: 60, y: 40, width: 180, height: 100)
         let bottom = CGRect(x: 120, y: 138, width: 90, height: 60)
-        XCTAssertTrue(ArrangementPlanner.isCorrect(top: top, bottom: bottom))
+        XCTAssertFalse(ArrangementPlanner.isCorrect(top: top, bottom: bottom))
+        let plan = ArrangementPlanner.plan(top: top, bottom: bottom, bounds: CGRect(x: 0, y: 0, width: 800, height: 600))
+        XCTAssertFalse(plan.alreadyCorrect)
+        XCTAssertEqual(plan.drag?.which, .top)
+        XCTAssertEqual(plan.drag?.to.x ?? -1, 165, accuracy: 0.01)
     }
 
     func testLargeCenterOffsetNeedsDrag() {

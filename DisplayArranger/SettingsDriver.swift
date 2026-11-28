@@ -19,6 +19,12 @@ final class SettingsSession {
     var window: AXUIElement?
 }
 
+enum KeyboardLinkResult: String {
+    case alreadyLinked
+    case enabled
+    case failed
+}
+
 final class SettingsDriver {
     private var coverWindows: [NSWindow] = []
 
@@ -116,6 +122,49 @@ final class SettingsDriver {
             return false
         }
         return button ?? fallback
+    }
+
+    /// First step of automatic arrange: tick “连接键盘和鼠标至 Ping的Mac mini”
+    /// in the Displays “+” menu, so Universal Control is actually connected.
+    /// Never chooses the same computer under “镜像鼠标至”.
+    func ensureKeyboardLinked(in app: AXUIElement, session: SettingsSession) -> KeyboardLinkResult {
+        if findCanvas(in: app) != nil {
+            AppLog.write("排列页面已打开，另一台电脑已经连上")
+            return .alreadyLinked
+        }
+        if pageShowsPeerDisplay(in: app) {
+            AppLog.write("显示器页面已经能看到 Mac mini，不必再勾选")
+            return .alreadyLinked
+        }
+
+        focus(session)
+        Thread.sleep(forTimeInterval: 0.35)
+        guard let add = findAddDisplayControl(in: app) else {
+            AppLog.write("没有找到显示器页的「+」按钮")
+            AppLog.write(debugDump(app))
+            return .failed
+        }
+        press(add)
+        Thread.sleep(forTimeInterval: 0.55)
+
+        if let item = findLinkPeerMenuItem(in: app) {
+            if isMenuItemChecked(item) {
+                AppLog.write("「连接键盘和鼠标至 Ping的Mac mini」已经勾选")
+                postEscape()
+                Thread.sleep(forTimeInterval: 0.2)
+                return .alreadyLinked
+            }
+            if press(item) {
+                AppLog.write("已勾选「连接键盘和鼠标至 Ping的Mac mini」")
+                Thread.sleep(forTimeInterval: 1.2)
+                return .enabled
+            }
+        }
+
+        AppLog.write("菜单里没有找到「连接键盘和鼠标至 Ping的Mac mini」")
+        AppLog.write(debugDump(app))
+        postEscape()
+        return .failed
     }
 
     @discardableResult
@@ -425,6 +474,134 @@ final class SettingsDriver {
             return work()
         }
         return DispatchQueue.main.sync(execute: work)
+    }
+
+    private func pageShowsPeerDisplay(in app: AXUIElement) -> Bool {
+        let root = preferredWindow(of: app) ?? app
+        var found = false
+        walk(root) { element in
+            let role = self.role(of: element)
+            if role == "AXMenu" || role == "AXMenuItem" { return false }
+            if self.labels(of: element).contains(where: SettingsLabels.isPeerComputer) {
+                found = true
+                return true
+            }
+            return false
+        }
+        return found
+    }
+
+    private func findAddDisplayControl(in app: AXUIElement) -> AXUIElement? {
+        let root = preferredWindow(of: app) ?? app
+        var labeled: [(element: AXUIElement, frame: CGRect)] = []
+        var unlabeledButtons: [(element: AXUIElement, frame: CGRect)] = []
+        walk(root) { element in
+            let role = self.role(of: element)
+            guard role == "AXButton" || role == "AXPopUpButton" || role == "AXMenuButton" else { return false }
+            let box = self.frame(of: element)
+            guard box.width > 4, box.height > 4, box.width < 160, box.height < 80 else { return false }
+            let names = self.labels(of: element)
+            if names.contains(where: SettingsLabels.isAddDisplayControl) {
+                labeled.append((element, box))
+            } else if names.isEmpty || names.allSatisfy({ $0.count <= 2 }) {
+                unlabeledButtons.append((element, box))
+            }
+            return false
+        }
+        if let window = preferredWindow(of: app) {
+            let wf = self.frame(of: window)
+            let header = wf.minY + wf.height * 0.6
+            let pool = labeled.filter { $0.frame.minY < header }
+            if let pick = (pool.isEmpty ? labeled : pool).max(by: { $0.frame.minX < $1.frame.minX }) {
+                return pick.element
+            }
+            // Fallback: a small button just to the right of the display thumbnails.
+            if let rightTile = rightmostDisplayTile(in: root) {
+                let beside = unlabeledButtons.filter { button in
+                    button.frame.minX >= rightTile.maxX - 8
+                        && button.frame.minY < rightTile.maxY + 24
+                        && button.frame.maxY > rightTile.minY - 24
+                        && button.frame.width <= 44
+                }.sorted { $0.frame.minX < $1.frame.minX }
+                if let first = beside.first {
+                    return first.element
+                }
+            }
+        }
+        return labeled.first?.element
+    }
+
+    private func rightmostDisplayTile(in root: AXUIElement) -> CGRect? {
+        var tiles: [CGRect] = []
+        walk(root) { element in
+            let role = self.role(of: element)
+            guard role == "AXImage" || role == "AXButton" || role == "AXStaticText" else { return false }
+            let names = self.labels(of: element).joined(separator: " ")
+            let looksLikeDisplay = SettingsLabels.isPeerComputer(names)
+                || TileClassifier.role(for: names) == .bottom
+                || names.contains("内建")
+                || names.lowercased().contains("macbook")
+            guard looksLikeDisplay else { return false }
+            let box = self.frame(of: element)
+            if box.width >= 40, box.height >= 24 {
+                tiles.append(box)
+            }
+            return false
+        }
+        return tiles.max(by: { $0.maxX < $1.maxX })
+    }
+
+    private func findLinkPeerMenuItem(in app: AXUIElement) -> AXUIElement? {
+        var rows: [(element: AXUIElement, text: String, index: Int, isItem: Bool)] = []
+        var index = 0
+        walk(app) { element in
+            let role = self.role(of: element)
+            guard role == "AXMenuItem" || role == "AXStaticText" || role == "AXCheckBox" else { return false }
+            let text = self.labels(of: element).joined(separator: " ")
+            guard !text.isEmpty else { return false }
+            let isItem = role == "AXMenuItem" || role == "AXCheckBox"
+            rows.append((element, text, index, isItem))
+            index += 1
+            return false
+        }
+
+        let linkAt = rows.first(where: { SettingsLabels.isLinkKeyboardSection($0.text) })?.index
+        let mirrorAt = rows.first(where: { SettingsLabels.isMirrorSection($0.text) })?.index
+        let peers = rows.filter { $0.isItem && SettingsLabels.isPeerComputer($0.text) }
+        let chosen = peers.filter { row in
+            if let linkAt, row.index < linkAt { return false }
+            if let mirrorAt, row.index >= mirrorAt { return false }
+            return true
+        }
+        if let pick = chosen.first {
+            AppLog.write("将勾选菜单项：\(pick.text)")
+            return pick.element
+        }
+        if linkAt == nil, let pick = peers.first, mirrorAt == nil || pick.index < (mirrorAt ?? Int.max) {
+            AppLog.write("未看到分组标题，改用菜单里第一台电脑：\(pick.text)")
+            return pick.element
+        }
+        return nil
+    }
+
+    private func isMenuItemChecked(_ element: AXUIElement) -> Bool {
+        if let mark = copyAttribute(element, kAXMenuItemMarkCharAttribute) as? String {
+            let trimmed = mark.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { return true }
+        }
+        if let number = copyAttribute(element, kAXValueAttribute) as? NSNumber {
+            return number.intValue != 0
+        }
+        if let text = copyAttribute(element, kAXValueAttribute) as? String {
+            let folded = text.lowercased()
+            if text.contains("✓") || text.contains("✔") || folded == "1" || folded == "on" {
+                return true
+            }
+        }
+        let joined = labels(of: element).joined(separator: " ")
+        if joined.contains("✓") || joined.contains("已选择") || joined.contains("已勾选") { return true }
+        let lowered = joined.lowercased()
+        return lowered.contains("checked") || lowered.contains("selected")
     }
 
     private func copyAttribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {

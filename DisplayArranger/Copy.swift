@@ -29,15 +29,16 @@ enum Copy {
     static let ready = "解锁后会自动排列。"
     static let autoOff = "解锁后不会自动排列。需要时，连点两下图标，或在图标上点右键，选「现在排列」。"
     static let needPermission = "还不能排列，请先允许辅助功能。"
+    static let linkingPeer = "正在连接键盘和鼠标到 Mac mini…"
     static let waitingForPeer = "正在等另一台电脑连上…"
     static let arranging = "正在排列屏幕…"
     static let openingPage = "正在打开排列页面…"
     static let arrangePageOpened = "排列页面已打开，可以自己拖动。"
     static let arrangeButtonMissingManual = "已打开「显示器」。还没看到「排列...」。请确认另一台电脑已解锁并靠近，再点一次图标。"
     static let alreadyCorrect = "位置本来就是对的。"
-    static let placed = "已经排好：大屏幕在上，小屏幕在下。"
+    static let placed = "已经排好：大屏幕在上，小屏幕在下，并且左右居中。"
     static let dragFailed = "没有自动排好。请点菜单栏图标，自己拖一下。"
-    static let peerNotFound = "没有看到 Mac mini 的屏幕。请确认它已开机、已解锁，并且两台电脑靠近。"
+    static let peerNotFound = "没有看到 Mac mini 的屏幕。请确认它已开机、已解锁，两台电脑靠近，并且「显示器」里已勾选「连接键盘和鼠标至 Ping的Mac mini」。"
     static let tilesMissing = "打开了排列页面，但没有看到两块屏幕。"
     static let settingsDidNotOpen = "没有打开「系统设置」。请再点一次试试。"
     static let stillLocked = "屏幕还锁着，这次先不排列。"
@@ -72,7 +73,7 @@ enum Copy {
     这个小工具会在你解锁电脑之后，自动把两块屏幕排好。
 
     上面是 Ping 的 Mac mini（Redmi 大屏幕）。
-    下面是这台 MacBook Air 自己的屏幕，并且居中。
+    下面是这台 MacBook Air 自己的屏幕，并且左右居中对齐。
 
     它要替你打开「系统设置」并拖动屏幕，所以需要「辅助功能」权限。辅助功能就是允许这个小工具帮你点按钮。
 
@@ -102,7 +103,7 @@ enum Copy {
     · 开机自动启动
     · 退出
 
-    自动排好的样子：Mac mini 的大屏幕在上面，这台 Air 的小屏幕在下面，居中。
+    自动排好的样子：Mac mini 的大屏幕在上面，这台 Air 的小屏幕在下面，左右完全居中。
     """
 
     static func tilesNotMatched(_ names: [String]) -> String {

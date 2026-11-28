@@ -223,6 +223,12 @@ final class ArrangeCoordinator {
         let deadline = Date().addingTimeInterval(Timing.reconnectBudget)
         var presses = 0
         var lastNames: [String] = []
+        report(Copy.linkingPeer)
+        let link = driver.ensureKeyboardLinked(in: app, session: session)
+        AppLog.write("连接键盘和鼠标：\(link.rawValue)")
+        if link == .enabled {
+            if !sleep(2.0, token: mine) { return false }
+        }
         report(Copy.waitingForPeer)
         while Date() < deadline {
             if shouldStop(mine) { return false }

@@ -66,6 +66,46 @@ enum SettingsLabels {
         return name.contains("排列显示器") || name.contains("arrange display")
     }
 
+    static func isAddDisplayControl(_ raw: String) -> Bool {
+        let name = normalize(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        if name == "+" || name == "＋" || name == "Add" { return true }
+        let folded = name.replacingOccurrences(of: " ", with: "").lowercased()
+        if folded.isEmpty { return false }
+        if folded == "添加" { return true }
+        return folded.contains("添加显示器")
+            || folded.contains("添加显示屏")
+            || folded.contains("adddisplay")
+    }
+
+    /// Section header in the Displays “+” menu: “连接键盘和鼠标至”.
+    static func isLinkKeyboardSection(_ raw: String) -> Bool {
+        let folded = normalize(raw).replacingOccurrences(of: " ", with: "").lowercased()
+        if folded.contains("镜像") || folded.contains("mirror") { return false }
+        if folded.contains("连接键盘和鼠标") || folded.contains("连接键盘") { return true }
+        return folded.contains("keyboard") && folded.contains("mouse")
+    }
+
+    /// Section header “镜像鼠标至” / “镜像显示器至”. Must not be chosen.
+    static func isMirrorSection(_ raw: String) -> Bool {
+        let folded = normalize(raw).replacingOccurrences(of: " ", with: "").lowercased()
+        if folded.contains("键盘") || folded.contains("keyboard") { return false }
+        return folded.contains("镜像鼠标")
+            || folded.contains("镜像显示器")
+            || folded.contains("镜像")
+            || folded.contains("mirrordisplay")
+            || folded.contains("mirrormouse")
+            || folded.contains("mirror")
+    }
+
+    static func isPeerComputer(_ raw: String) -> Bool {
+        let folded = TileClassifier.fold(raw)
+        if folded.contains("ipad") { return false }
+        return folded.contains("redmi")
+            || folded.contains("macmini")
+            || folded.contains("ping的")
+            || folded.hasPrefix("ping")
+    }
+
     static func normalize(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "…", with: "...")
@@ -164,7 +204,8 @@ enum ArrangementPlanner {
     /// Top tile centered above the bottom tile, with a few points of overlap so the sheet snaps them together.
     static func isCorrect(top: CGRect, bottom: CGRect, tolerance: CGFloat = 12) -> Bool {
         guard top.midY + tolerance < bottom.midY else { return false }
-        let centerSlop = max(tolerance, min(top.width, bottom.width) * 0.18)
+        // A crooked stack is obvious at a glance, so keep mid-X alignment tight.
+        let centerSlop: CGFloat = 6
         guard abs(top.midX - bottom.midX) <= centerSlop else { return false }
         let gap = bottom.minY - top.maxY
         guard gap >= -tolerance && gap <= tolerance else { return false }

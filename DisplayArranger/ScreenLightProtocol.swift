@@ -7,9 +7,10 @@ import Foundation
 enum ScreenLightProtocol {
     static let port: UInt16 = 53531
     static let timestampWindow: TimeInterval = 90
-    static let clientAttempts = 3
-    static let attemptGap: TimeInterval = 0.35
-    static let ackWait: TimeInterval = 0.6
+    /// Several bursts, each covering unicast and LAN broadcast, then one ack wait.
+    static let clientAttempts = 5
+    static let attemptGap: TimeInterval = 0.2
+    static let ackWait: TimeInterval = 1.0
     static let messageLength = 64
     static let requestKind: UInt8 = 1
     static let ackKind: UInt8 = 2
@@ -31,27 +32,39 @@ enum ScreenLightProtocol {
     }
 
     static func verify(_ data: Data, now: Date, kind: UInt8) -> Message? {
-        guard data.count == messageLength else { return nil }
-        guard data.prefix(4) == magic else { return nil }
-        guard data[4] == kind else { return nil }
+        guard rejection(of: data, now: now, expectedKind: kind) == nil else { return nil }
         let timestamp = readBigEndianInt64(data, at: 8)
-        let skew = abs(TimeInterval(timestamp) - now.timeIntervalSince1970)
-        guard skew <= timestampWindow else { return nil }
         let nonce = data.subdata(in: 16..<32)
-        let provided = data.subdata(in: 32..<64)
-        let expected = hmac(over: data.prefix(32))
-        guard constantTimeEqual(provided, expected) else { return nil }
         return Message(kind: kind, timestamp: timestamp, nonce: nonce)
     }
 
-    /// Numeric address first, then any extra resolved addresses, without duplicates.
+    /// Why a packet was ignored. The text never includes key material.
+    static func rejection(of data: Data, now: Date, expectedKind: UInt8) -> ScreenLightRejection? {
+        if data.count != messageLength { return .truncated }
+        if data.prefix(4) != magic { return .badMagic }
+        if data[4] != expectedKind { return .wrongKind }
+        let timestamp = readBigEndianInt64(data, at: 8)
+        let skew = abs(TimeInterval(timestamp) - now.timeIntervalSince1970)
+        if skew > timestampWindow { return .expiredTimestamp }
+        let provided = data.subdata(in: 32..<64)
+        let expected = hmac(over: data.prefix(32))
+        if !constantTimeEqual(provided, expected) { return .checkMismatch }
+        return nil
+    }
+
+    /// Unicast first, then the LAN broadcast, then any extra resolved addresses.
     static func targetOrder(fallback: String, resolved: [String]) -> [String] {
+        destinations(fallback: fallback, resolved: resolved, broadcasts: [])
+    }
+
+    static func destinations(fallback: String, resolved: [String], broadcasts: [String]) -> [String] {
         var ordered: [String] = []
         func append(_ value: String) {
-            guard !value.isEmpty, !ordered.contains(value) else { return }
+            guard !value.isEmpty, value != "0.0.0.0", !ordered.contains(value) else { return }
             ordered.append(value)
         }
         append(fallback)
+        for value in broadcasts { append(value) }
         for value in resolved { append(value) }
         return ordered
     }
@@ -93,6 +106,69 @@ enum ScreenLightProtocol {
             value = (value << 8) | UInt64(data[offset + index])
         }
         return Int64(bitPattern: value)
+    }
+}
+
+enum ScreenLightResult: Equatable {
+    case acknowledged
+    case noResponse
+    case noRoute
+    case cancelled
+}
+
+enum ScreenLightRejection: Equatable {
+    case truncated
+    case badMagic
+    case wrongKind
+    case expiredTimestamp
+    case checkMismatch
+
+    /// Shown in the helper log. Must not include key material.
+    var logLine: String {
+        switch self {
+        case .truncated: return "丢掉一个点亮请求：长度不对。"
+        case .badMagic: return "丢掉一个点亮请求：开头对不上。"
+        case .wrongKind: return "丢掉一个点亮请求：类型不对。"
+        case .expiredTimestamp: return "丢掉一个点亮请求：时间对不上。"
+        case .checkMismatch: return "丢掉一个点亮请求：校验没通过。"
+        }
+    }
+}
+
+enum LightFeedback {
+    static let inProgress = "正在点亮屏幕。"
+    static let succeeded = "屏幕已点亮。"
+    static let failed = "没有点亮成功。"
+}
+
+/// One in-flight light is enough. A click that arrives while it runs joins it
+/// instead of starting another, and a success just now can be reused.
+struct ScreenLightFlight {
+    static let reuseInterval: TimeInterval = 2
+
+    enum Action: Equatable {
+        case start
+        case alreadyRunning
+        case recentSuccess
+    }
+
+    private(set) var inFlight = false
+    private var lastSuccess: Date?
+
+    mutating func onRequest(now: Date) -> Action {
+        if inFlight { return .alreadyRunning }
+        if let lastSuccess, now.timeIntervalSince(lastSuccess) < Self.reuseInterval {
+            return .recentSuccess
+        }
+        inFlight = true
+        return .start
+    }
+
+    mutating func onFinish(_ result: ScreenLightResult, now: Date) {
+        inFlight = false
+        if result == .acknowledged {
+            lastSuccess = now
+        }
     }
 }
 

@@ -6,7 +6,14 @@ import Foundation
 final class ScreenLightServer {
     static let shared = ScreenLightServer()
 
-    private var sockets: [String: Int32] = [:]
+    private struct BoundSocket {
+        var name: String
+        var address: String
+        var fd: Int32
+        var isBroadcast: Bool
+    }
+
+    private var sockets: [BoundSocket] = []
     private var lastLight: Date?
     private let queue = DispatchQueue(label: "local.displayarranger.screenlight.listen")
 
@@ -24,8 +31,8 @@ final class ScreenLightServer {
                 Thread.sleep(forTimeInterval: 2)
                 continue
             }
-            var polls = sockets.values.map { fd in
-                pollfd(fd: fd, events: Int16(truncatingIfNeeded: POLLIN), revents: 0)
+            var polls = sockets.map { socket in
+                pollfd(fd: socket.fd, events: Int16(truncatingIfNeeded: POLLIN), revents: 0)
             }
             let ready = poll(&polls, nfds_t(polls.count), 1000)
             if ready <= 0 { continue }
@@ -36,24 +43,35 @@ final class ScreenLightServer {
     }
 
     private func refreshSockets() {
-        let wanted = Set(WakeOnLan.availableSenders().map(\.address))
-        for (address, fd) in sockets where !wanted.contains(address) {
-            close(fd)
-            sockets.removeValue(forKey: address)
+        let interfaces = WakeOnLan.availableSenders()
+        let wanted = Set(interfaces.flatMap { ["\($0.name) \($0.address)", "\($0.name) \($0.broadcast)"] })
+        sockets.removeAll { socket in
+            let key = "\(socket.name) \(socket.address)"
+            if wanted.contains(key) { return false }
+            close(socket.fd)
+            return true
         }
-        for interface in WakeOnLan.availableSenders() where sockets[interface.address] == nil {
-            if let fd = bindSocket(interface) {
-                sockets[interface.address] = fd
-                HelperLog.write("正在听 \(interface.name) \(interface.address) 的点亮请求。")
+        for interface in interfaces {
+            ensureBound(interface, address: interface.address, isBroadcast: false)
+            if interface.broadcast != interface.address {
+                ensureBound(interface, address: interface.broadcast, isBroadcast: true)
             }
         }
     }
 
-    private func bindSocket(_ interface: LANInterface) -> Int32? {
+    private func ensureBound(_ interface: LANInterface, address: String, isBroadcast: Bool) {
+        if sockets.contains(where: { $0.name == interface.name && $0.address == address }) { return }
+        guard let fd = bindSocket(interface, address: address) else { return }
+        sockets.append(BoundSocket(name: interface.name, address: address, fd: fd, isBroadcast: isBroadcast))
+        HelperLog.write("正在听 \(interface.name) \(address) 的点亮请求。")
+    }
+
+    private func bindSocket(_ interface: LANInterface, address: String) -> Int32? {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { return nil }
         var yes: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout.size(ofValue: yes)))
+        setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &yes, socklen_t(MemoryLayout.size(ofValue: yes)))
         let ifindex = if_nametoindex(interface.name)
         if ifindex != 0 {
             var idx = ifindex
@@ -63,7 +81,7 @@ final class ScreenLightServer {
         local.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         local.sin_family = sa_family_t(AF_INET)
         local.sin_port = ScreenLightProtocol.port.bigEndian
-        guard inetPton(interface.address, into: &local.sin_addr) else {
+        guard inetPton(address, into: &local.sin_addr) else {
             close(fd)
             return nil
         }
@@ -79,6 +97,15 @@ final class ScreenLightServer {
         return fd
     }
 
+    /// Ack from the interface's own address, even if the request arrived on the broadcast socket.
+    private func replyFileDescriptor(for received: BoundSocket) -> Int32 {
+        if !received.isBroadcast { return received.fd }
+        if let unicast = sockets.first(where: { $0.name == received.name && !$0.isBroadcast }) {
+            return unicast.fd
+        }
+        return received.fd
+    }
+
     private func receive(on fd: Int32) {
         var buffer = [UInt8](repeating: 0, count: 256)
         var source = sockaddr_storage()
@@ -91,7 +118,12 @@ final class ScreenLightServer {
         guard received > 0 else { return }
         let packet = Data(buffer.prefix(Int(received)))
         let now = Date()
-        guard ScreenLightProtocol.verify(packet, now: now, kind: ScreenLightProtocol.requestKind) != nil else {
+        if let rejection = ScreenLightProtocol.rejection(
+            of: packet,
+            now: now,
+            expectedKind: ScreenLightProtocol.requestKind
+        ) {
+            HelperLog.write(rejection.logLine)
             return
         }
         let nonce = packet.subdata(in: 16..<32)
@@ -103,12 +135,21 @@ final class ScreenLightServer {
             HelperLog.write("刚点亮过，这次只回复收到。")
         }
         let ack = ScreenLightProtocol.makeAck(nonce: nonce, now: now)
-        _ = ack.withUnsafeBytes { bytes in
+        let replyFd: Int32
+        if let received = sockets.first(where: { $0.fd == fd }) {
+            replyFd = replyFileDescriptor(for: received)
+        } else {
+            replyFd = fd
+        }
+        let sent = ack.withUnsafeBytes { bytes in
             withUnsafePointer(to: &source) { pointer in
                 pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { addr in
-                    sendto(fd, bytes.baseAddress, ack.count, 0, addr, length)
+                    sendto(replyFd, bytes.baseAddress, ack.count, 0, addr, length)
                 }
             }
+        }
+        if sent != ack.count {
+            HelperLog.write("点亮回复没有从局域网地址发出。")
         }
     }
 

@@ -59,6 +59,9 @@ enum Copy {
     static let wakeSucceeded = "Mac mini 已经醒了。"
     static let alreadyAwakeLighting = "Mac mini 已经是醒着的，正在点亮屏幕。"
     static let wokeAndLighting = "Mac mini 已经醒了，正在点亮屏幕。"
+    static let lightingInProgress = LightFeedback.inProgress
+    static let lightSucceeded = LightFeedback.succeeded
+    static let lightFailed = LightFeedback.failed
     static let wakeNotSent = "没有发出唤醒信号。请确认这台电脑已经连上家里的网络。"
 
     static let openArrange = "打开排列页面"

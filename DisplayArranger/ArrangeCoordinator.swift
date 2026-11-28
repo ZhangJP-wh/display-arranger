@@ -16,6 +16,7 @@ final class ArrangeCoordinator {
     private var userArranging = false
     private var lastSuccess = Date.distantPast
     private var linkBudget = LinkAttemptBudget()
+    private var activeMode: Mode?
 
     var onStatus: ((String) -> Void)?
 
@@ -73,6 +74,13 @@ final class ArrangeCoordinator {
     }
 
     func wakeMini() {
+        lock.lock()
+        let alreadyWaking = busy && activeMode == .wakeOnly
+        lock.unlock()
+        if alreadyWaking {
+            report(Copy.lightingInProgress)
+            return
+        }
         enqueue(.wakeOnly)
     }
 
@@ -126,6 +134,7 @@ final class ArrangeCoordinator {
         let mine = token
         stop = false
         busy = true
+        activeMode = mode
         lock.unlock()
         queue.async {
             self.execute(mode, token: mine)
@@ -469,8 +478,7 @@ final class ArrangeCoordinator {
         if alreadyUp {
             AppLog.write("Mac mini 已经能连上，发出唤醒信号后去点亮屏幕。")
             report(Copy.alreadyAwakeLighting)
-            lightMiniScreen()
-            return true
+            return lightMiniScreen(token: mine)
         }
         if !sent.didSend {
             report(Copy.wakeNotSent)
@@ -483,8 +491,7 @@ final class ArrangeCoordinator {
         case .reachable:
             AppLog.write("等待结束后，Mac mini 已经能连上。")
             report(Copy.wokeAndLighting)
-            lightMiniScreen()
-            return true
+            return lightMiniScreen(token: mine)
         case .stillUnreachable:
             AppLog.write("等待结束，仍未连上 Mac mini。")
             report(Copy.wakeSent)
@@ -501,7 +508,7 @@ final class ArrangeCoordinator {
         if alreadyUp {
             AppLog.write("Mac mini 已经能连上，发出唤醒信号后去点亮屏幕。")
             report(Copy.alreadyAwakeLighting)
-            lightMiniScreen()
+            guard lightMiniScreen(token: mine) else { return false }
             return !shouldStop(mine)
         }
         if !sent.didSend {
@@ -516,8 +523,8 @@ final class ArrangeCoordinator {
         case .reachable:
             AppLog.write("等待结束后，Mac mini 已经能连上。")
             report(Copy.wokeAndLighting)
-            lightMiniScreen()
-            return true
+            guard lightMiniScreen(token: mine) else { return false }
+            return !shouldStop(mine)
         case .stillUnreachable:
             AppLog.write("等待结束，仍未连上 Mac mini，继续后面的步骤。")
             return !shouldStop(mine)
@@ -525,14 +532,25 @@ final class ArrangeCoordinator {
     }
 
     /// Ask the Mini helper to turn the panel on. A miss does not stop arranging.
-    private func lightMiniScreen() {
-        switch ScreenLight.request() {
+    /// Returns false only when a newer click cancelled this attempt.
+    private func lightMiniScreen(token mine: Int) -> Bool {
+        let result = ScreenLight.request { shouldStop(mine) }
+        switch result {
         case .acknowledged:
+            report(Copy.lightSucceeded)
             AppLog.write("Mac mini 已收到点亮屏幕的请求。")
+            return true
         case .noResponse:
+            report(Copy.lightFailed)
             AppLog.write("点亮请求没有得到回应，继续后面的步骤。")
+            return true
         case .noRoute:
+            report(Copy.lightFailed)
             AppLog.write("没有找到家里的网络接口，点亮请求没有发出，继续后面的步骤。")
+            return true
+        case .cancelled:
+            AppLog.write("点亮被新的一次操作打断。")
+            return false
         }
     }
 

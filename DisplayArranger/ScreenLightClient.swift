@@ -1,37 +1,86 @@
 import Darwin
 import Foundation
 
-enum ScreenLightResult: Equatable {
-    case acknowledged
-    case noResponse
-    case noRoute
-}
-
 /// Best-effort request to the Mini helper. Failure must not stop arranging.
 enum ScreenLight {
-    static func request() -> ScreenLightResult {
-        let senders = WakeOnLan.availableSenders()
-        let targets = ScreenLightProtocol.targetOrder(
-            fallback: WakeTarget.fallbackIPv4,
-            resolved: resolveIPv4(WakeTarget.hostname)
-        )
-        guard !senders.isEmpty, !targets.isEmpty else { return .noRoute }
+    private static let stateLock = NSLock()
+    private static var flight = ScreenLightFlight()
 
-        for attempt in 1...ScreenLightProtocol.clientAttempts {
+    static func request(shouldStop: () -> Bool = { false }) -> ScreenLightResult {
+        let now = Date()
+        stateLock.lock()
+        let action = flight.onRequest(now: now)
+        stateLock.unlock()
+        switch action {
+        case .recentSuccess:
+            return .acknowledged
+        case .alreadyRunning:
+            return .cancelled
+        case .start:
+            break
+        }
+
+        let result = perform(shouldStop: shouldStop)
+        stateLock.lock()
+        flight.onFinish(result, now: Date())
+        stateLock.unlock()
+        return result
+    }
+
+    private static func perform(shouldStop: () -> Bool) -> ScreenLightResult {
+        let senders = WakeOnLan.availableSenders()
+        guard !senders.isEmpty else { return .noRoute }
+        let broadcasts = senders.map(\.broadcast)
+        // First burst does not wait on hostname lookup. Broadcast matches the path
+        // that already delivers wake packets when a VPN owns the default route.
+        let quick = ScreenLightProtocol.destinations(
+            fallback: WakeTarget.fallbackIPv4,
+            resolved: [],
+            broadcasts: broadcasts
+        )
+        if let early = burst(senders: senders, targets: quick, attempts: 1, shouldStop: shouldStop) {
+            return early
+        }
+        if shouldStop() { return .cancelled }
+        let full = ScreenLightProtocol.destinations(
+            fallback: WakeTarget.fallbackIPv4,
+            resolved: resolveIPv4(WakeTarget.hostname),
+            broadcasts: broadcasts
+        )
+        if let later = burst(
+            senders: senders,
+            targets: full,
+            attempts: ScreenLightProtocol.clientAttempts - 1,
+            shouldStop: shouldStop
+        ) {
+            return later
+        }
+        return .noResponse
+    }
+
+    /// `.acknowledged` or `.cancelled` stops the caller. Nil means no ack yet.
+    private static func burst(
+        senders: [LANInterface],
+        targets: [String],
+        attempts: Int,
+        shouldStop: () -> Bool
+    ) -> ScreenLightResult? {
+        guard attempts > 0, !targets.isEmpty else { return nil }
+        for attempt in 1...attempts {
+            if shouldStop() { return .cancelled }
             let nonce = randomNonce()
             let packet = ScreenLightProtocol.makeRequest(now: Date(), nonce: nonce)
             for sender in senders {
-                for target in targets {
-                    if exchange(packet: packet, nonce: nonce, from: sender, to: target) {
-                        return .acknowledged
-                    }
+                if shouldStop() { return .cancelled }
+                if exchange(packet: packet, nonce: nonce, from: sender, to: targets) {
+                    return .acknowledged
                 }
             }
-            if attempt < ScreenLightProtocol.clientAttempts {
+            if attempt < attempts {
                 Thread.sleep(forTimeInterval: ScreenLightProtocol.attemptGap)
             }
         }
-        return .noResponse
+        return nil
     }
 
     private static func randomNonce() -> Data {
@@ -62,12 +111,16 @@ enum ScreenLight {
         return found
     }
 
-    private static func exchange(packet: Data, nonce: Data, from sender: LANInterface, to host: String) -> Bool {
+    /// Sends one packet to every target, then waits once. Broadcast uses the
+    /// same LAN interface as wake-on-LAN so a VPN default route is not required.
+    private static func exchange(packet: Data, nonce: Data, from sender: LANInterface, to targets: [String]) -> Bool {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { return false }
         defer { close(fd) }
 
-        var timeout = timeval(tv_sec: 0, tv_usec: Int32(ScreenLightProtocol.ackWait * 1_000_000))
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &yes, socklen_t(MemoryLayout.size(ofValue: yes)))
+        var timeout = timeval(tv_sec: Int(ScreenLightProtocol.ackWait), tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
 
         let ifindex = if_nametoindex(sender.name)
@@ -88,19 +141,23 @@ enum ScreenLight {
         }
         guard bound == 0 else { return false }
 
-        var dest = sockaddr_in()
-        dest.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        dest.sin_family = sa_family_t(AF_INET)
-        dest.sin_port = ScreenLightProtocol.port.bigEndian
-        guard inetPton(host, into: &dest.sin_addr) else { return false }
-        let sent = packet.withUnsafeBytes { buffer in
-            withUnsafePointer(to: &dest) { pointer in
-                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    sendto(fd, buffer.baseAddress, buffer.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+        var sentAny = false
+        for host in targets {
+            var dest = sockaddr_in()
+            dest.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            dest.sin_family = sa_family_t(AF_INET)
+            dest.sin_port = ScreenLightProtocol.port.bigEndian
+            guard inetPton(host, into: &dest.sin_addr) else { continue }
+            let sent = packet.withUnsafeBytes { buffer in
+                withUnsafePointer(to: &dest) { pointer in
+                    pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                        sendto(fd, buffer.baseAddress, buffer.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                    }
                 }
             }
+            if sent == packet.count { sentAny = true }
         }
-        guard sent == packet.count else { return false }
+        guard sentAny else { return false }
 
         var buffer = [UInt8](repeating: 0, count: 128)
         let received = recv(fd, &buffer, buffer.count, 0)

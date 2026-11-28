@@ -119,7 +119,8 @@ enum ScreenLightSecret {
 private extension Data {
     mutating func appendBigEndian(_ value: Int64) {
         var remaining = value.bigEndian
-        withUnsafeBytes(of: &remaining) { buffer in
+        // Data.withUnsafeBytes hides the global inside this extension.
+        Swift.withUnsafeBytes(of: &remaining) { buffer in
             append(contentsOf: buffer)
         }
     }

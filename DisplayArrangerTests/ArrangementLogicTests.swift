@@ -34,6 +34,7 @@ final class ArrangementLogicTests: XCTestCase {
         XCTAssertFalse(SettingsLabels.isLinkKeyboardSection("镜像鼠标至"))
         XCTAssertTrue(SettingsLabels.isMirrorSection("镜像鼠标至"))
         XCTAssertTrue(SettingsLabels.isMirrorSection("镜像显示器至"))
+        XCTAssertTrue(SettingsLabels.isMirrorSection("镜像或扩展至"))
         XCTAssertFalse(SettingsLabels.isMirrorSection("连接键盘和鼠标至"))
         XCTAssertTrue(SettingsLabels.isPeerComputer("Ping的Mac mini"))
         XCTAssertTrue(SettingsLabels.isPeerComputer("Redmi 27 NU"))
@@ -136,5 +137,57 @@ final class ArrangementLogicTests: XCTestCase {
         let top = CGRect(x: 60, y: 40, width: 180, height: 100)
         let bottom = CGRect(x: 105, y: 200, width: 90, height: 60)
         XCTAssertFalse(ArrangementPlanner.isCorrect(top: top, bottom: bottom))
+    }
+
+    func testLinkMenuPicksPeerInReverseWalkOrder() {
+        // Exact order from the 1.0.5 Air log: the menu was listed from the bottom up.
+        let rows = [
+            LinkMenuRow(text: "张吉平的iPad menuAction:", walkIndex: 0, isItem: true),
+            LinkMenuRow(text: "Ping的Mac mini menuAction:", walkIndex: 1, isItem: true),
+            LinkMenuRow(text: "镜像或扩展至", walkIndex: 2, isItem: false),
+            LinkMenuRow(text: "Ping的Mac mini menuAction:", walkIndex: 3, isItem: true),
+            LinkMenuRow(text: "连接键盘和鼠标至", walkIndex: 4, isItem: false)
+        ]
+        XCTAssertEqual(LinkMenuPicker.choose(rows)?.walkIndex, 3)
+    }
+
+    func testLinkMenuPicksPeerInVisualOrder() {
+        let rows = [
+            LinkMenuRow(text: "连接键盘和鼠标至", walkIndex: 0, isItem: false),
+            LinkMenuRow(text: "Ping的Mac mini", walkIndex: 1, isItem: true),
+            LinkMenuRow(text: "镜像鼠标至", walkIndex: 2, isItem: false),
+            LinkMenuRow(text: "Ping的Mac mini", walkIndex: 3, isItem: true),
+            LinkMenuRow(text: "张吉平的iPad", walkIndex: 4, isItem: true)
+        ]
+        XCTAssertEqual(LinkMenuPicker.choose(rows)?.walkIndex, 1)
+    }
+
+    func testLinkMenuPrefersScreenYOverWalkIndex() {
+        let rows = [
+            LinkMenuRow(text: "张吉平的iPad", walkIndex: 0, isItem: true, midY: 90),
+            LinkMenuRow(text: "Ping的Mac mini", walkIndex: 1, isItem: true, midY: 70),
+            LinkMenuRow(text: "镜像或扩展至", walkIndex: 2, isItem: false, midY: 50),
+            LinkMenuRow(text: "Ping的Mac mini", walkIndex: 3, isItem: true, midY: 30),
+            LinkMenuRow(text: "连接键盘和鼠标至", walkIndex: 4, isItem: false, midY: 10)
+        ]
+        XCTAssertEqual(LinkMenuPicker.choose(rows)?.walkIndex, 3)
+    }
+
+    func testLinkMenuIgnoresWindowMenuWithoutSection() {
+        let rows = [
+            LinkMenuRow(text: "硬件支持", walkIndex: 0, isItem: true),
+            LinkMenuRow(text: "MacBook Air技术规格", walkIndex: 1, isItem: true),
+            LinkMenuRow(text: "移到“张吉平的iPad”", walkIndex: 2, isItem: true)
+        ]
+        XCTAssertNil(LinkMenuPicker.choose(rows))
+    }
+
+    func testLinkMenuCombinedTitleIsChosen() {
+        let rows = [
+            LinkMenuRow(text: "连接键盘和鼠标至 Ping的Mac mini", walkIndex: 0, isItem: true),
+            LinkMenuRow(text: "镜像鼠标至", walkIndex: 1, isItem: false),
+            LinkMenuRow(text: "Ping的Mac mini", walkIndex: 2, isItem: true)
+        ]
+        XCTAssertEqual(LinkMenuPicker.choose(rows)?.walkIndex, 0)
     }
 }

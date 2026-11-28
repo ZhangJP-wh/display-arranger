@@ -487,16 +487,18 @@ final class SettingsDriver {
 
     private func waitForLinkPeerMenuItem(among roots: [AXUIElement], near add: AXUIElement, timeout: TimeInterval) -> AXUIElement? {
         let end = Date().addingTimeInterval(timeout)
-        var last: AXUIElement?
+        var logged = false
         while Date() < end {
-            last = findLinkPeerMenuItem(among: roots, near: add)
-            if last != nil { return last }
+            if let found = findLinkPeerMenuItem(among: roots, near: add, log: !logged) {
+                return found
+            }
+            logged = true
             Thread.sleep(forTimeInterval: 0.15)
         }
-        return last
+        return nil
     }
 
-    private func findLinkPeerMenuItem(among roots: [AXUIElement], near add: AXUIElement? = nil) -> AXUIElement? {
+    private func findLinkPeerMenuItem(among roots: [AXUIElement], near add: AXUIElement? = nil, log: Bool = true) -> AXUIElement? {
         var search: [AXUIElement] = []
         if let add { search.append(add) }
         for root in roots {
@@ -509,10 +511,11 @@ final class SettingsDriver {
             search.append(root)
         }
         for item in search {
-            if let found = findLinkPeerMenuItem(in: item, near: add) { return found }
+            if let found = findLinkPeerMenuItem(in: item, near: add, log: log) { return found }
         }
         return nil
     }
+
 
     private func waitForPeerAfterLinking(session: SettingsSession, app: AXUIElement) {
         let end = Date().addingTimeInterval(8)
@@ -766,13 +769,13 @@ final class SettingsDriver {
         return tiles.max(by: { $0.maxX < $1.maxX })
     }
 
-    private func findLinkPeerMenuItem(in app: AXUIElement, near add: AXUIElement? = nil) -> AXUIElement? {
-        var rows: [(element: AXUIElement, text: String, index: Int, isItem: Bool)] = []
+    private func findLinkPeerMenuItem(in app: AXUIElement, near add: AXUIElement? = nil, log: Bool = true) -> AXUIElement? {
+        var rows: [(element: AXUIElement, row: LinkMenuRow)] = []
         var index = 0
         let addFrame = add.map { frame(of: $0) }
         walk(app) { element in
             let role = self.role(of: element)
-            var text = self.labels(of: element).joined(separator: " ")
+            let text = self.labels(of: element).joined(separator: " ")
             if text.isEmpty { return false }
             let compactButton: Bool
             if role == "AXButton", let addFrame {
@@ -792,35 +795,38 @@ final class SettingsDriver {
                 || SettingsLabels.isLinkKeyboardSection(text)
                 || SettingsLabels.isMirrorSection(text)
                 || SettingsLabels.isPeerComputer(text) {
-                rows.append((target, text, index, isItem && (SettingsLabels.isPeerComputer(text) || looksLikeItem)))
+                let box = self.frame(of: target)
+                let midY: CGFloat? = (box.width > 1 || box.height > 1) ? box.midY : nil
+                let row = LinkMenuRow(
+                    text: text,
+                    walkIndex: index,
+                    isItem: isItem && (SettingsLabels.isPeerComputer(text) || looksLikeItem),
+                    midY: midY
+                )
+                rows.append((target, row))
                 index += 1
             }
             return false
         }
 
-        if rows.contains(where: { SettingsLabels.isLinkKeyboardSection($0.text) || SettingsLabels.isPeerComputer($0.text) }) {
-            let preview = rows.map(\.text).prefix(16).joined(separator: " / ")
+        let menuRows = rows.map(\.row)
+        guard menuRows.contains(where: { SettingsLabels.isLinkKeyboardSection($0.text) }) else {
+            return nil
+        }
+        if log {
+            let preview = LinkMenuPicker.inVisualOrder(menuRows).map(\.text).joined(separator: " / ")
             AppLog.write("「+」菜单里看到：\(preview)")
         }
-
-        let linkAt = rows.first(where: { SettingsLabels.isLinkKeyboardSection($0.text) })?.index
-        let mirrorAt = rows.first(where: { SettingsLabels.isMirrorSection($0.text) })?.index
-        let peers = rows.filter { $0.isItem && SettingsLabels.isPeerComputer($0.text) }
-        let chosen = peers.filter { row in
-            if let linkAt, row.index < linkAt { return false }
-            if let mirrorAt, row.index >= mirrorAt { return false }
-            return true
-        }
-        if let pick = chosen.first {
-            AppLog.write("将勾选菜单项：\(pick.text)")
-            return pick.element
-        }
-        if linkAt == nil, let pick = peers.first, mirrorAt == nil || pick.index < (mirrorAt ?? Int.max) {
-            AppLog.write("未看到分组标题，改用菜单里第一台电脑：\(pick.text)")
-            return pick.element
+        if let pick = LinkMenuPicker.choose(menuRows),
+           let match = rows.first(where: { $0.row.walkIndex == pick.walkIndex }) {
+            if log {
+                AppLog.write("将勾选菜单项：\(pick.text)")
+            }
+            return match.element
         }
         return nil
     }
+
 
     private func isMenuItemChecked(_ element: AXUIElement) -> Bool {
         if let mark = copyAttribute(element, kAXMenuItemMarkCharAttribute) as? String {

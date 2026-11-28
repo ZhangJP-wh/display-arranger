@@ -115,6 +115,69 @@ enum SettingsLabels {
     }
 }
 
+
+/// One row in the Displays “+” menu, used to pick the computer under
+/// “连接键盘和鼠标至” and never the same name under a mirror section.
+struct LinkMenuRow: Equatable {
+    var text: String
+    var walkIndex: Int
+    var isItem: Bool
+    var midY: CGFloat?
+
+    init(text: String, walkIndex: Int, isItem: Bool, midY: CGFloat? = nil) {
+        self.text = text
+        self.walkIndex = walkIndex
+        self.isItem = isItem
+        self.midY = midY
+    }
+}
+
+enum LinkMenuPicker {
+    /// Accessibility often lists this menu from the bottom up, so the section
+    /// titles arrive in reverse. Prefer on-screen top-to-bottom order when
+    /// Y positions are available; otherwise reverse the walk if the link
+    /// header appears after the mirror header.
+    static func inVisualOrder(_ rows: [LinkMenuRow]) -> [LinkMenuRow] {
+        let ys = rows.compactMap(\.midY)
+        if ys.count >= 3, let minY = ys.min(), let maxY = ys.max(), maxY - minY > 8 {
+            return rows.sorted { a, b in
+                let ya = a.midY ?? CGFloat.greatestFiniteMagnitude
+                let yb = b.midY ?? CGFloat.greatestFiniteMagnitude
+                if abs(ya - yb) > 2 { return ya < yb }
+                return a.walkIndex < b.walkIndex
+            }
+        }
+        if let link = rows.first(where: { SettingsLabels.isLinkKeyboardSection($0.text) })?.walkIndex,
+           let mirror = rows.first(where: { SettingsLabels.isMirrorSection($0.text) })?.walkIndex,
+           link > mirror {
+            return rows.sorted { $0.walkIndex > $1.walkIndex }
+        }
+        return rows.sorted { $0.walkIndex < $1.walkIndex }
+    }
+
+    static func choose(_ rows: [LinkMenuRow]) -> LinkMenuRow? {
+        let usable = rows.filter { row in
+            SettingsLabels.isLinkKeyboardSection(row.text)
+                || SettingsLabels.isMirrorSection(row.text)
+                || (row.isItem && SettingsLabels.isPeerComputer(row.text))
+        }
+        guard usable.contains(where: { SettingsLabels.isLinkKeyboardSection($0.text) }) else {
+            return nil
+        }
+        let ordered = inVisualOrder(usable)
+        guard let linkAt = ordered.firstIndex(where: { SettingsLabels.isLinkKeyboardSection($0.text) }) else {
+            return nil
+        }
+        let linkRow = ordered[linkAt]
+        if linkRow.isItem, SettingsLabels.isPeerComputer(linkRow.text) {
+            return linkRow
+        }
+        let end = ordered.firstIndex(where: { SettingsLabels.isMirrorSection($0.text) }) ?? ordered.count
+        guard linkAt + 1 < end else { return nil }
+        return ordered[(linkAt + 1)..<end].first { $0.isItem && SettingsLabels.isPeerComputer($0.text) }
+    }
+}
+
 struct NamedTile: Equatable {
     var text: String
     var frame: CGRect

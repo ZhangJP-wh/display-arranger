@@ -1,5 +1,6 @@
 #!/bin/bash
-# 在 Mac 上编译「显示器排列」。需要已安装 Xcode。
+# 在 MacBook Air 上编译「显示器排列」。需要已安装 Xcode。
+# Mac mini 上的「点亮屏幕」用 ./build-helper.sh。
 set -euo pipefail
 cd "$(dirname "$0")"
 

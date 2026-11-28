@@ -467,8 +467,9 @@ final class ArrangeCoordinator {
         logWake(sent)
         let alreadyUp = WakeOnLan.isMiniReachable()
         if alreadyUp {
-            AppLog.write("Mac mini 已经能连上，发出唤醒信号后不再等待。")
-            report(sent.didSend ? Copy.wakeSent : Copy.wakeNotSent)
+            AppLog.write("Mac mini 已经能连上，发出唤醒信号后去点亮屏幕。")
+            report(Copy.alreadyAwakeLighting)
+            lightMiniScreen()
             return true
         }
         if !sent.didSend {
@@ -481,7 +482,8 @@ final class ArrangeCoordinator {
             return false
         case .reachable:
             AppLog.write("等待结束后，Mac mini 已经能连上。")
-            report(Copy.wakeSucceeded)
+            report(Copy.wokeAndLighting)
+            lightMiniScreen()
             return true
         case .stillUnreachable:
             AppLog.write("等待结束，仍未连上 Mac mini。")
@@ -497,7 +499,9 @@ final class ArrangeCoordinator {
         logWake(sent)
         let alreadyUp = WakeOnLan.isMiniReachable()
         if alreadyUp {
-            AppLog.write("Mac mini 已经能连上，发出唤醒信号后不再等待。")
+            AppLog.write("Mac mini 已经能连上，发出唤醒信号后去点亮屏幕。")
+            report(Copy.alreadyAwakeLighting)
+            lightMiniScreen()
             return !shouldStop(mine)
         }
         if !sent.didSend {
@@ -511,10 +515,24 @@ final class ArrangeCoordinator {
             return false
         case .reachable:
             AppLog.write("等待结束后，Mac mini 已经能连上。")
+            report(Copy.wokeAndLighting)
+            lightMiniScreen()
             return true
         case .stillUnreachable:
             AppLog.write("等待结束，仍未连上 Mac mini，继续后面的步骤。")
             return !shouldStop(mine)
+        }
+    }
+
+    /// Ask the Mini helper to turn the panel on. A miss does not stop arranging.
+    private func lightMiniScreen() {
+        switch ScreenLight.request() {
+        case .acknowledged:
+            AppLog.write("Mac mini 已收到点亮屏幕的请求。")
+        case .noResponse:
+            AppLog.write("点亮请求没有得到回应，继续后面的步骤。")
+        case .noRoute:
+            AppLog.write("没有找到家里的网络接口，点亮请求没有发出，继续后面的步骤。")
         }
     }
 

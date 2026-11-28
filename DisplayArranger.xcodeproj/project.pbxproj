@@ -29,6 +29,15 @@
 		B10000000000000000000014 /* LinkAttemptBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* LinkAttemptBudget.swift */; };
 		B10000000000000000000015 /* LinkAttemptBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* LinkAttemptBudget.swift */; };
 		B10000000000000000000016 /* LinkAttemptBudgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* LinkAttemptBudgetTests.swift */; };
+		B10000000000000000000017 /* ScreenLightProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* ScreenLightProtocol.swift */; };
+		B10000000000000000000018 /* ScreenLightClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* ScreenLightClient.swift */; };
+		B10000000000000000000019 /* ScreenLightProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* ScreenLightProtocol.swift */; };
+		B1000000000000000000001A /* ScreenLightProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018 /* ScreenLightProtocolTests.swift */; };
+		B1000000000000000000001B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000030 /* main.swift */; };
+		B1000000000000000000001C /* ScreenLightServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000031 /* ScreenLightServer.swift */; };
+		B1000000000000000000001D /* HelperAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* HelperAgent.swift */; };
+		B1000000000000000000001E /* ScreenLightProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* ScreenLightProtocol.swift */; };
+		B1000000000000000000001F /* WakeOnLan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* WakeOnLan.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,7 +62,15 @@
 		F10000000000000000000013 /* WakeOnLanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeOnLanTests.swift; sourceTree = "<group>"; };
 		F10000000000000000000014 /* LinkAttemptBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkAttemptBudget.swift; sourceTree = "<group>"; };
 		F10000000000000000000015 /* LinkAttemptBudgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkAttemptBudgetTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* ScreenLightProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightProtocol.swift; sourceTree = "<group>"; };
+		F10000000000000000000017 /* ScreenLightClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightClient.swift; sourceTree = "<group>"; };
+		F10000000000000000000018 /* ScreenLightProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightProtocolTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000030 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000031 /* ScreenLightServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightServer.swift; sourceTree = "<group>"; };
+		F10000000000000000000032 /* HelperAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperAgent.swift; sourceTree = "<group>"; };
+		F10000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000000000000000000020 /* DisplayArranger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisplayArranger.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000022 /* ScreenLightHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenLightHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F10000000000000000000021 /* DisplayArrangerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayArrangerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -72,6 +89,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		P10000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -79,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				G10000000000000000000002 /* DisplayArranger */,
+				G10000000000000000000005 /* ScreenLightHelper */,
 				G10000000000000000000003 /* DisplayArrangerTests */,
 				G10000000000000000000004 /* Products */,
 			);
@@ -102,6 +127,8 @@
 				F1000000000000000000000D /* AccessibilityPermission.swift */,
 				F10000000000000000000012 /* WakeOnLan.swift */,
 				F10000000000000000000014 /* LinkAttemptBudget.swift */,
+				F10000000000000000000016 /* ScreenLightProtocol.swift */,
+				F10000000000000000000017 /* ScreenLightClient.swift */,
 				F1000000000000000000000E /* Assets.xcassets */,
 				F1000000000000000000000F /* Info.plist */,
 				F10000000000000000000011 /* DisplayArranger.entitlements */,
@@ -115,14 +142,27 @@
 				F10000000000000000000010 /* ArrangementLogicTests.swift */,
 				F10000000000000000000013 /* WakeOnLanTests.swift */,
 				F10000000000000000000015 /* LinkAttemptBudgetTests.swift */,
+				F10000000000000000000018 /* ScreenLightProtocolTests.swift */,
 			);
 			path = DisplayArrangerTests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000005 /* ScreenLightHelper */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000030 /* main.swift */,
+				F10000000000000000000031 /* ScreenLightServer.swift */,
+				F10000000000000000000032 /* HelperAgent.swift */,
+				F10000000000000000000033 /* Info.plist */,
+			);
+			path = ScreenLightHelper;
 			sourceTree = "<group>";
 		};
 		G10000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000020 /* DisplayArranger.app */,
+				F10000000000000000000022 /* ScreenLightHelper.app */,
 				F10000000000000000000021 /* DisplayArrangerTests.xctest */,
 			);
 			name = Products;
@@ -164,6 +204,22 @@
 			productReference = F10000000000000000000021 /* DisplayArrangerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		T10000000000000000000003 /* ScreenLightHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000004 /* Build configuration list for PBXNativeTarget "ScreenLightHelper" */;
+			buildPhases = (
+				P10000000000000000000006 /* Sources */,
+				P10000000000000000000007 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenLightHelper;
+			productName = ScreenLightHelper;
+			productReference = F10000000000000000000022 /* ScreenLightHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -179,6 +235,9 @@
 					T10000000000000000000002 = {
 						CreatedOnToolsVersion = 15.0;
 						TestTargetID = T10000000000000000000001;
+					};
+					T10000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
 					};
 				};
 			};
@@ -197,6 +256,7 @@
 			projectRoot = "";
 			targets = (
 				T10000000000000000000001 /* DisplayArranger */,
+				T10000000000000000000003 /* ScreenLightHelper */,
 				T10000000000000000000002 /* DisplayArrangerTests */,
 			);
 		};
@@ -233,6 +293,8 @@
 				B1000000000000000000000D /* AccessibilityPermission.swift in Sources */,
 				B10000000000000000000011 /* WakeOnLan.swift in Sources */,
 				B10000000000000000000014 /* LinkAttemptBudget.swift in Sources */,
+				B10000000000000000000017 /* ScreenLightProtocol.swift in Sources */,
+				B10000000000000000000018 /* ScreenLightClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -246,6 +308,20 @@
 				B10000000000000000000013 /* WakeOnLanTests.swift in Sources */,
 				B10000000000000000000015 /* LinkAttemptBudget.swift in Sources */,
 				B10000000000000000000016 /* LinkAttemptBudgetTests.swift in Sources */,
+				B10000000000000000000019 /* ScreenLightProtocol.swift in Sources */,
+				B1000000000000000000001A /* ScreenLightProtocolTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		P10000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000001B /* main.swift in Sources */,
+				B1000000000000000000001C /* ScreenLightServer.swift in Sources */,
+				B1000000000000000000001D /* HelperAgent.swift in Sources */,
+				B1000000000000000000001E /* ScreenLightProtocol.swift in Sources */,
+				B1000000000000000000001F /* WakeOnLan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -295,7 +371,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -304,7 +380,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.0.9;
 				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air;
 				PRODUCT_NAME = DisplayArranger;
 			};
@@ -319,7 +395,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DisplayArranger/Info.plist;
@@ -327,7 +403,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.0.9;
 				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air;
 				PRODUCT_NAME = DisplayArranger;
 			};
@@ -371,6 +447,46 @@
 			};
 			name = Release;
 		};
+		D10000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				CURRENT_PROJECT_VERSION = 10;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenLightHelper/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.screenlight;
+				PRODUCT_NAME = ScreenLightHelper;
+			};
+			name = Debug;
+		};
+		D10000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				CURRENT_PROJECT_VERSION = 10;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenLightHelper/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.screenlight;
+				PRODUCT_NAME = ScreenLightHelper;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -397,6 +513,15 @@
 			buildConfigurations = (
 				D10000000000000000000005 /* Debug */,
 				D10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000000000000000000004 /* Build configuration list for PBXNativeTarget "ScreenLightHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000007 /* Debug */,
+				D10000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -57,6 +57,8 @@ enum Copy {
     static let wakingMini = "正在唤醒 Mac mini…"
     static let wakeSent = "已经发出唤醒信号。"
     static let wakeSucceeded = "Mac mini 已经醒了。"
+    static let alreadyAwakeLighting = "Mac mini 已经是醒着的，正在点亮屏幕。"
+    static let wokeAndLighting = "Mac mini 已经醒了，正在点亮屏幕。"
     static let wakeNotSent = "没有发出唤醒信号。请确认这台电脑已经连上家里的网络。"
 
     static let openArrange = "打开排列页面"
@@ -108,7 +110,7 @@ enum Copy {
     在图标上点右键：
     · 打开排列页面：先试着唤醒并连上另一台电脑，再打开页面给你自己拖
     · 现在排列：先试着唤醒，再马上自动排好
-    · 唤醒 Mac mini：发出唤醒信号，把它从睡眠中叫醒
+    · 唤醒 Mac mini：发出唤醒信号。醒着的时候，或刚被叫醒之后，还会请它把屏幕点亮。
     · 解锁后自动排列：解锁之后自己排
     · 开机自动启动
     · 退出

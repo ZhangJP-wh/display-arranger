@@ -6,7 +6,7 @@
 
 - 这台 Mac 解锁之后，自动把两块屏幕排好。
 - 你点一下菜单栏图标，它会先试着唤醒 Mac mini，再检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动把两块屏幕排好。
-- 你也可以在右键菜单里只唤醒 Mac mini，不排列。唤醒信号由这个小工具自己发出，不用另外安装软件，也不用再做快捷指令。
+- 你也可以在右键菜单里只唤醒 Mac mini，不排列。它如果已经醒着，或者刚被叫醒，还会请 Mac mini 把屏幕点亮。点亮要在 Mac mini 上另外开着「点亮屏幕」。
 
 两台电脑是用「通用控制」连在一起的。通用控制就是一套键盘和触控板同时控制两台靠在一起的苹果电脑，并不是用线把显示器插在这台 MacBook Air 上。
 
@@ -61,7 +61,7 @@
 - **在图标上点右键**：
   - 打开排列页面：先试着唤醒，再检查并勾选上述连接项，然后打开排列页面留给你自己拖。这一页会留着，不会自动点「完成」。
   - 现在排列：先试着唤醒，再马上自动排一次
-  - 唤醒 Mac mini：只发出唤醒信号，不排列。不需要先允许辅助功能。
+  - 唤醒 Mac mini：只发出唤醒信号，并请它点亮屏幕，不排列。不需要先允许辅助功能。Mac mini 上要开着「点亮屏幕」。
   - 解锁后自动排列：默认开着
   - 开机自动启动
   - 辅助功能是否已经允许
@@ -76,14 +76,42 @@ Mac mini 睡着时，这台 Air 发一个唤醒信号，就可以把它叫醒。
 
 有两种用法：
 
-- 在菜单栏图标上点右键，选「唤醒 Mac mini」。只叫醒，不排列。
-- 点一下或连点两下图标、右键选「现在排列」或「打开排列页面」，以及解锁后自动排列，都会先试着唤醒一次，再继续后面的连接和排列。如果 Mac mini 已经醒着，只会发出信号，不会因此多等。如果还没醒，会先等大约二十几秒，然后再去排列；即使这几秒里还没醒过来，后面原有的等待和重试还在。
+- 在菜单栏图标上点右键，选「唤醒 Mac mini」。只叫醒并点亮屏幕，不排列。
+- 点一下或连点两下图标、右键选「现在排列」或「打开排列页面」，以及解锁后自动排列，都会先试着唤醒一次，再继续后面的连接和排列。如果 Mac mini 已经醒着，会发出信号，并请它把屏幕点亮，不会因此多等。如果还没醒，会先等大约二十几秒；连上之后也会请它点亮屏幕，然后再去排列。即使这几秒里还没醒过来，后面原有的等待和重试还在。点亮如果没成功，排列也不会停。
 
 请注意：
 
 - 只有两台电脑都在家里同一个网络里才唤得醒。出门后用远程网络（例如 Tailscale）连回家，这个方法通常没用。
 - Mac mini 需要已经打开「允许网络唤醒」（有的系统写成「唤醒以供网络访问」）。这个小工具不会去改它的节能设置。
 - 一般只能从睡眠里叫醒。如果已经完全关机，通常唤不醒，需要你在那台电脑上开机。
+
+## 点亮屏幕
+
+唤醒信号只能把睡着的 Mac mini 叫醒。它如果本来就是醒的，屏幕可能还是黑的。所以 Mac mini 上还要一直开着一个小帮手，名字叫「点亮屏幕」。
+
+Air 上的「显示器排列」发现 Mac mini 已经能连上时，会请这个帮手把屏幕点亮。刚被叫醒、重新连上之后，也会请它点亮。请不到的话，排列照常继续。
+
+「点亮屏幕」只装在 Mac mini 上。「显示器排列」还是装在 MacBook Air 上。
+
+在 Mac mini 上编译（需要已安装 Xcode）：
+
+1. 用「终端」打开这个项目所在的文件夹。
+2. 输入 `./build-helper.sh`，回车。
+3. 把 `dist/点亮屏幕.app` 放进 Mac mini 的「应用程序」，然后打开一次。
+
+也可以不用脚本，在项目文件夹里运行：
+
+```
+xcodebuild -project DisplayArranger.xcodeproj -scheme ScreenLightHelper -configuration Release -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES ENABLE_HARDENED_RUNTIME=YES build
+```
+
+编译结果在 `build/Build/Products/Release/ScreenLightHelper.app`。打开一次之后，它会把自己设成登录后就运行，并且一直留着。日志在 `~/Library/Logs/点亮屏幕.log`。
+
+系统如果问要不要允许「点亮屏幕」接受传入的网络连接，请点允许。不允许的话，Air 发得出请求，Mini 收不到。
+
+Air 上如果系统问要不要允许「显示器排列」查找本地网络里的设备，也请允许。否则唤醒和点亮都出不去。
+
+它只听家里真实的网络接口，不走远程网络那条通道。两台电脑不在同一个家里的网络里时，点亮和唤醒都不会成功。
 
 ## 解锁之后它会做什么
 
@@ -110,12 +138,13 @@ Mac mini 睡着时，这台 Air 发一个唤醒信号，就可以把它叫醒。
 ## 给帮忙安装的人
 
 - 系统要求：macOS 14 或更新。这台 Air 是 Apple 芯片。
-- 编译：在项目文件夹运行 `./build.sh`。也可以用 Xcode 打开 `DisplayArranger.xcodeproj`，选择 DisplayArranger，运行。
-- 产物：`dist/显示器排列.app` 和 `dist/显示器排列.zip`。
-- 标识：`local.displayarranger.air`。界面名字是「显示器排列」。
+- 编译 Air 上的「显示器排列」：在项目文件夹运行 `./build.sh`。也可以用 Xcode 打开 `DisplayArranger.xcodeproj`，选择 DisplayArranger，运行。对应的命令是 `xcodebuild test -project DisplayArranger.xcodeproj -scheme DisplayArranger -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES`，然后再 `xcodebuild -project DisplayArranger.xcodeproj -scheme DisplayArranger -configuration Release -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES ENABLE_HARDENED_RUNTIME=YES build`。
+- 编译 Mini 上的「点亮屏幕」：在项目文件夹运行 `./build-helper.sh`。也可以选 scheme ScreenLightHelper。命令见上面「点亮屏幕」一节。
+- 产物：Air 上是 `dist/显示器排列.app` 和 `dist/显示器排列.zip`。Mini 上是 `dist/点亮屏幕.app`。
+- 标识：Air 是 `local.displayarranger.air`，界面名字是「显示器排列」。Mini 上的帮手是 `local.displayarranger.screenlight`，界面名字是「点亮屏幕」。它听端口 53531，只接受这套工具自己发出的请求。
 - 菜单栏图标：`DisplayArranger/Assets.xcassets/MenuBarStack.imageset`，18 点，1x / 2x / 3x。不是模板图标，屏幕是白色，带深色描边，这样浅色和深色菜单栏都能看见。上面 16×9 点（16:9），下面 8×6 点（4:3），上面的宽度是下面的两倍。
 - 没有沙盒。开了 Hardened Runtime，本地用临时签名，所以没有上架证书也能在自己的 Mac 上运行。
 - 日志：`~/Library/Logs/显示器排列.log`。排列失败时，这里会记下系统设置里实际看到的按钮和屏幕名字。
 - 解锁信号：分布式通知 `com.apple.screenIsUnlocked`（立刻送达）。另外听系统唤醒和屏幕唤醒；唤醒后用会话里的锁屏标记确认屏幕已经解开，避免还在锁屏时就去排列。长时间睡眠后，解锁通知有时不会来，所以才加了唤醒这一路。显示器列表变化时（通用控制重新连上）会在解锁后的重试窗口里再试一次。
 - 进程守护：在「开机自动启动」打开时，会安装 `~/Library/LaunchAgents/local.displayarranger.air.keepalive.plist`，`KeepAlive` 为 `SuccessfulExit=false`。崩溃或被系统杀掉会再启动；从菜单正常退出（退出码 0）不会。系统「登录项」里可能因此多出一个后台项目，需要用户允许后才生效。
-- 排列计算和唤醒信号有一组检查，`./build.sh` 会先跑这些检查再编译应用。
+- 排列计算、唤醒信号和点亮请求有一组检查，`./build.sh` 会先跑这些检查再编译 Air 上的应用。

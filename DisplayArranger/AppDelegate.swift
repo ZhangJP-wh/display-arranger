@@ -2,6 +2,18 @@ import AppKit
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// NSApplication.delegate is weak; keep the instance alive for the whole run.
+    private static var retained: AppDelegate?
+
+    static func main() {
+        let delegate = AppDelegate()
+        retained = delegate
+        let app = NSApplication.shared
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+
     private var statusBar: StatusBarController?
     private var unlockMonitor: UnlockMonitor?
     private let coordinator = ArrangeCoordinator()

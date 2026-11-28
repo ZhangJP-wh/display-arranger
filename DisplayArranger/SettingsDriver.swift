@@ -130,10 +130,11 @@ final class SettingsDriver {
     /// First step of automatic arrange: tick “连接键盘和鼠标至 Ping的Mac mini”
     /// in the Displays “+” menu, so Universal Control is actually connected.
     /// Never chooses the same computer under “镜像鼠标至”.
-    func ensureKeyboardLinked(in app: AXUIElement, session: SettingsSession, timeout: TimeInterval = 18) -> KeyboardLinkResult {
-        // The arrange sheet hides the "+" menu. Close it first, then always
-        // open the menu and inspect the checkbox — even if the peer display
-        // already appears on the page.
+    func ensureKeyboardLinked(in app: AXUIElement, session: SettingsSession, timeout: TimeInterval = 10) -> KeyboardLinkResult {
+        // The arrange sheet hides the "+" menu. Close it first, then inspect
+        // the checkbox. If it is already ticked, or the Mac mini is already
+        // visible on the page, go straight to arranging — never keep opening
+        // and closing the menu.
         if findCanvas(in: resolvedRoot(session, app)) != nil || findCanvas(in: app) != nil {
             AppLog.write("先关掉排列页面，再检查连接菜单")
             if !pressDone(in: app) {
@@ -142,24 +143,38 @@ final class SettingsDriver {
             Thread.sleep(forTimeInterval: 0.45)
         }
 
-        let deadline = Date().addingTimeInterval(timeout)
-        var attempts = 0
-        while Date() < deadline {
-            attempts += 1
-            reopenDisplays(session)
-            focus(session)
-            Thread.sleep(forTimeInterval: attempts == 1 ? 0.6 : 0.4)
-            session.window = preferredWindow(of: app) ?? session.window
+        reopenDisplays(session)
+        focus(session)
+        Thread.sleep(forTimeInterval: 0.5)
+        session.window = preferredWindow(of: app) ?? session.window
 
-            guard let add = findAddDisplayControl(among: accessibilityRoots(including: app)) else {
-                AppLog.write("第\(attempts)次还没看到显示器页的「+」按钮")
+        var menuOpens = 0
+        let maxMenuOpens = 2
+        let deadline = Date().addingTimeInterval(timeout)
+        var loggedProcesses = false
+
+        while Date() < deadline, menuOpens < maxMenuOpens {
+            let roots = accessibilityRoots(including: app, logProcesses: !loggedProcesses)
+            loggedProcesses = true
+            guard let add = findAddDisplayControl(among: roots) else {
+                AppLog.write("还没看到显示器页的「+」按钮")
+                if peerVisible(session: session, app: app) {
+                    AppLog.write("页面已经能看到 Mac mini，开始排列")
+                    return .alreadyLinked
+                }
+                Thread.sleep(forTimeInterval: 0.45)
                 continue
             }
-            AppLog.write("第\(attempts)次点开「+」菜单")
-            press(add)
-            Thread.sleep(forTimeInterval: 0.55)
 
-            if let item = findLinkPeerMenuItem(among: accessibilityRoots(including: app)) {
+            menuOpens += 1
+            AppLog.write("第\(menuOpens)次点开「+」菜单")
+            press(add)
+            let item = waitForLinkPeerMenuItem(
+                among: accessibilityRoots(including: app, logProcesses: false),
+                near: add,
+                timeout: 1.2
+            )
+            if let item {
                 if isMenuItemChecked(item) {
                     AppLog.write("「连接键盘和鼠标至 Ping的Mac mini」已经勾选")
                     postEscape()
@@ -171,17 +186,24 @@ final class SettingsDriver {
                     waitForPeerAfterLinking(session: session, app: app)
                     return .enabled
                 }
+                AppLog.write("找到了菜单项，但没能勾上")
+            } else {
+                AppLog.write("「+」菜单已打开，但没有读到「连接键盘和鼠标至 Ping的Mac mini」")
             }
-
-            AppLog.write("「+」菜单已打开，但没有找到「连接键盘和鼠标至 Ping的Mac mini」")
             postEscape()
-            Thread.sleep(forTimeInterval: 0.25)
+            Thread.sleep(forTimeInterval: 0.3)
+
+            if peerVisible(session: session, app: app) {
+                AppLog.write("页面已经能看到 Mac mini，不再开关菜单，开始排列")
+                return .alreadyLinked
+            }
         }
 
-        AppLog.write("多次尝试后仍没有完成「连接键盘和鼠标至 Ping的Mac mini」")
-        for root in accessibilityRoots(including: app) {
-            AppLog.write(debugDump(root))
+        if peerVisible(session: session, app: app) {
+            AppLog.write("页面已经能看到 Mac mini，开始排列")
+            return .alreadyLinked
         }
+        AppLog.write("没有完成「连接键盘和鼠标至 Ping的Mac mini」的检查")
         return .failed
     }
 
@@ -337,8 +359,12 @@ final class SettingsDriver {
 
     private func walk(_ root: AXUIElement, limit: Int = 3500, _ visit: (AXUIElement) -> Bool) {
         var stack = [root]
+        var seenHashes = Set<Int>()
         var seen = 0
         while let node = stack.popLast() {
+            let token = Int(CFHash(node))
+            if seenHashes.contains(token) { continue }
+            seenHashes.insert(token)
             seen += 1
             if seen > limit { return }
             if visit(node) { return }
@@ -348,17 +374,50 @@ final class SettingsDriver {
     }
 
     /// Application elements often keep windows in AXWindows, not in AXChildren
-    /// (children may be only the menu bar). Search windows first.
+    /// (children may be only the menu bar). Popup menus often live in
+    /// AXShownChildren of the "+" button.
     private func childrenToWalk(of node: AXUIElement) -> [AXUIElement] {
-        let kids = children(of: node)
-        guard role(of: node) == "AXApplication" else { return kids }
-        var extra: [AXUIElement] = []
-        for window in windows(of: node) {
-            let already = kids.contains { CFEqual($0, window) }
-            if !already { extra.append(window) }
+        var kids = children(of: node)
+        kids.append(contentsOf: extraChildren(of: node, attribute: "AXShownChildren"))
+        kids.append(contentsOf: extraChildren(of: node, attribute: "AXVisibleChildren"))
+        if role(of: node) == "AXApplication" {
+            kids.append(contentsOf: windows(of: node))
         }
-        // Push children first, then windows, so windows are popped first.
-        return kids + extra
+        return uniquedAX(kids)
+    }
+
+    private func extraChildren(of node: AXUIElement, attribute: String) -> [AXUIElement] {
+        guard let raw = copyAttribute(node, attribute) else { return [] }
+        return axElements(from: raw)
+    }
+
+    private func uniquedAX(_ items: [AXUIElement]) -> [AXUIElement] {
+        var result: [AXUIElement] = []
+        for item in items {
+            if !result.contains(where: { CFEqual($0, item) }) {
+                result.append(item)
+            }
+        }
+        return result
+    }
+
+    private func parent(of element: AXUIElement) -> AXUIElement? {
+        guard let raw = copyAttribute(element, kAXParentAttribute) else { return nil }
+        guard CFGetTypeID(raw) == AXUIElementGetTypeID() else { return nil }
+        return (raw as! AXUIElement)
+    }
+
+    private func pressableAncestor(of element: AXUIElement) -> AXUIElement? {
+        var current: AXUIElement? = element
+        for _ in 0..<8 {
+            guard let node = current else { return nil }
+            let itemRole = role(of: node)
+            if itemRole == "AXMenuItem" || itemRole == "AXCheckBox" || itemRole == "AXButton" {
+                return node
+            }
+            current = parent(of: node)
+        }
+        return nil
     }
 
     private func reopenDisplays(_ session: SettingsSession) {
@@ -382,7 +441,7 @@ final class SettingsDriver {
         session.window ?? preferredWindow(of: app) ?? app
     }
 
-    private func accessibilityRoots(including app: AXUIElement) -> [AXUIElement] {
+    private func accessibilityRoots(including app: AXUIElement, logProcesses: Bool = false) -> [AXUIElement] {
         var roots = [app]
         var seen = Set<pid_t>()
         if let running = NSRunningApplication.runningApplications(withBundleIdentifier: SettingsSession.bundleID).first {
@@ -399,9 +458,21 @@ final class SettingsDriver {
             let element = AXUIElementCreateApplication(running.processIdentifier)
             AXUIElementSetMessagingTimeout(element, Float(5))
             roots.append(element)
-            AppLog.write("另外检查进程：\(bid.isEmpty ? name : bid)")
+            if logProcesses {
+                AppLog.write("另外检查进程：\(bid.isEmpty ? name : bid)")
+            }
         }
         return roots
+    }
+
+    private func peerVisible(session: SettingsSession, app: AXUIElement) -> Bool {
+        if pageShowsPeerDisplay(in: resolvedRoot(session, app)) || pageShowsPeerDisplay(in: app) {
+            return true
+        }
+        for root in accessibilityRoots(including: app, logProcesses: false) {
+            if pageShowsPeerDisplay(in: root) { return true }
+        }
+        return false
     }
 
     private func findAddDisplayControl(among roots: [AXUIElement]) -> AXUIElement? {
@@ -414,9 +485,31 @@ final class SettingsDriver {
         return nil
     }
 
-    private func findLinkPeerMenuItem(among roots: [AXUIElement]) -> AXUIElement? {
+    private func waitForLinkPeerMenuItem(among roots: [AXUIElement], near add: AXUIElement, timeout: TimeInterval) -> AXUIElement? {
+        let end = Date().addingTimeInterval(timeout)
+        var last: AXUIElement?
+        while Date() < end {
+            last = findLinkPeerMenuItem(among: roots, near: add)
+            if last != nil { return last }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        return last
+    }
+
+    private func findLinkPeerMenuItem(among roots: [AXUIElement], near add: AXUIElement? = nil) -> AXUIElement? {
+        var search: [AXUIElement] = []
+        if let add { search.append(add) }
         for root in roots {
-            if let found = findLinkPeerMenuItem(in: root) { return found }
+            walk(root, limit: 800) { element in
+                if self.role(of: element) == "AXMenu" {
+                    search.append(element)
+                }
+                return false
+            }
+            search.append(root)
+        }
+        for item in search {
+            if let found = findLinkPeerMenuItem(in: item, near: add) { return found }
         }
         return nil
     }
@@ -673,18 +766,41 @@ final class SettingsDriver {
         return tiles.max(by: { $0.maxX < $1.maxX })
     }
 
-    private func findLinkPeerMenuItem(in app: AXUIElement) -> AXUIElement? {
+    private func findLinkPeerMenuItem(in app: AXUIElement, near add: AXUIElement? = nil) -> AXUIElement? {
         var rows: [(element: AXUIElement, text: String, index: Int, isItem: Bool)] = []
         var index = 0
+        let addFrame = add.map { frame(of: $0) }
         walk(app) { element in
             let role = self.role(of: element)
-            guard role == "AXMenuItem" || role == "AXStaticText" || role == "AXCheckBox" else { return false }
-            let text = self.labels(of: element).joined(separator: " ")
-            guard !text.isEmpty else { return false }
-            let isItem = role == "AXMenuItem" || role == "AXCheckBox"
-            rows.append((element, text, index, isItem))
-            index += 1
+            var text = self.labels(of: element).joined(separator: " ")
+            if text.isEmpty { return false }
+            let compactButton: Bool
+            if role == "AXButton", let addFrame {
+                let box = self.frame(of: element)
+                compactButton = box.height > 4 && box.height < 44 && box.width < 480
+                    && box.minY >= addFrame.minY - 12
+                    && box.maxX > addFrame.minX - 240
+                    && box.minX < addFrame.maxX + 420
+            } else {
+                compactButton = false
+            }
+            let looksLikeItem = role == "AXMenuItem" || role == "AXCheckBox" || compactButton
+            let pressable = looksLikeItem ? element : self.pressableAncestor(of: element)
+            let isItem = looksLikeItem || pressable != nil
+            let target = pressable ?? element
+            if role == "AXMenuItem" || role == "AXCheckBox" || role == "AXStaticText" || compactButton
+                || SettingsLabels.isLinkKeyboardSection(text)
+                || SettingsLabels.isMirrorSection(text)
+                || SettingsLabels.isPeerComputer(text) {
+                rows.append((target, text, index, isItem && (SettingsLabels.isPeerComputer(text) || looksLikeItem)))
+                index += 1
+            }
             return false
+        }
+
+        if rows.contains(where: { SettingsLabels.isLinkKeyboardSection($0.text) || SettingsLabels.isPeerComputer($0.text) }) {
+            let preview = rows.map(\.text).prefix(16).joined(separator: " / ")
+            AppLog.write("「+」菜单里看到：\(preview)")
         }
 
         let linkAt = rows.first(where: { SettingsLabels.isLinkKeyboardSection($0.text) })?.index

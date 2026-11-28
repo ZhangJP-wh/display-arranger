@@ -1,0 +1,310 @@
+import AppKit
+
+final class ArrangeCoordinator {
+    private enum Mode {
+        case automatic
+        case manual
+    }
+
+    private let queue = DispatchQueue(label: "local.displayarranger.arrange", qos: .userInitiated)
+    private let driver = SettingsDriver()
+    private let lock = NSLock()
+    private var token = 0
+    private var busy = false
+    private var stop = false
+    private var userArranging = false
+    private var lastSuccess = Date.distantPast
+
+    var onStatus: ((String) -> Void)?
+
+    var autoArrangeEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: DefaultsKey.autoArrange) == nil { return true }
+            return UserDefaults.standard.bool(forKey: DefaultsKey.autoArrange)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: DefaultsKey.autoArrange)
+        }
+    }
+
+    func arrangeAfterUnlock() {
+        guard autoArrangeEnabled else { return }
+        lock.lock()
+        let skip = userArranging || busy || Date().timeIntervalSince(lastSuccess) < Timing.successEchoCooldown
+        lock.unlock()
+        if skip {
+            AppLog.write("这次解锁不重复排列")
+            return
+        }
+        enqueue(.automatic)
+    }
+
+    func arrangeNow() {
+        lock.lock()
+        userArranging = false
+        lock.unlock()
+        enqueue(.automatic)
+    }
+
+    func openArrangePage() {
+        lock.lock()
+        userArranging = true
+        lock.unlock()
+        DispatchQueue.main.async {
+            GuideWindowController.shared.close()
+        }
+        enqueue(.manual)
+    }
+
+    func noteLocked() {
+        lock.lock()
+        userArranging = false
+        lastSuccess = .distantPast
+        stop = true
+        lock.unlock()
+        AppLog.write("屏幕已锁，停下正在做的排列")
+    }
+
+    private func enqueue(_ mode: Mode) {
+        lock.lock()
+        token += 1
+        let mine = token
+        stop = false
+        busy = true
+        lock.unlock()
+        queue.async {
+            self.execute(mode, token: mine)
+        }
+    }
+
+    private func execute(_ mode: Mode, token mine: Int) {
+        var session: SettingsSession?
+        var finalReported = false
+        defer {
+            let replaced = wasReplaced(mine)
+            let halted = shouldStop(mine)
+            if let session {
+                let closeSheet = mode == .automatic || replaced || halted
+                driver.finish(session, closeSheet: closeSheet, restoreFocus: closeSheet)
+            }
+            lock.lock()
+            if token == mine { busy = false }
+            lock.unlock()
+            if !finalReported && !replaced {
+                report(Copy.ready)
+            }
+        }
+
+        guard !shouldStop(mine) else { return }
+
+        guard AccessibilityPermission.isTrusted else {
+            finalReported = true
+            report(Copy.needPermission)
+            if mode == .manual {
+                lock.lock()
+                userArranging = false
+                lock.unlock()
+                DispatchQueue.main.async {
+                    GuideWindowController.shared.showPermission()
+                }
+            }
+            return
+        }
+
+        if mode == .automatic, SessionLock.isLocked() {
+            finalReported = true
+            report(Copy.stillLocked)
+            return
+        }
+
+        if mode == .manual {
+            report(Copy.openingPage)
+        }
+
+        guard let opened = driver.begin(activate: mode == .manual) else {
+            finalReported = true
+            report(Copy.settingsDidNotOpen)
+            if mode == .manual {
+                lock.lock()
+                userArranging = false
+                lock.unlock()
+            }
+            return
+        }
+        session = opened
+        guard opened.appElement != nil else {
+            finalReported = true
+            report(Copy.settingsDidNotOpen)
+            if mode == .manual {
+                lock.lock()
+                userArranging = false
+                lock.unlock()
+            }
+            return
+        }
+
+        if mode == .manual {
+            finalReported = runManual(session: opened, token: mine)
+        } else {
+            finalReported = runAutomatic(session: opened, token: mine)
+        }
+    }
+
+    private func runManual(session: SettingsSession, token mine: Int) -> Bool {
+        guard let app = session.appElement else { return false }
+        let deadline = Date().addingTimeInterval(12)
+        var presses = 0
+        while Date() < deadline {
+            if shouldStop(mine) { return false }
+            if driver.findCanvas(in: app) != nil {
+                driver.focus(session)
+                report(Copy.arrangePageOpened)
+                return true
+            }
+            if presses < 3, let button = driver.findArrangeButton(in: app) {
+                driver.press(button)
+                presses += 1
+                if !sleep(0.8, token: mine) { return false }
+                continue
+            }
+            if !sleep(0.4, token: mine) { return false }
+        }
+        driver.focus(session)
+        lock.lock()
+        userArranging = false
+        lock.unlock()
+        report(Copy.arrangeButtonMissingManual)
+        AppLog.write(driver.debugDump(app))
+        return true
+    }
+
+    private func runAutomatic(session: SettingsSession, token mine: Int) -> Bool {
+        guard let app = session.appElement else { return false }
+        let deadline = Date().addingTimeInterval(Timing.reconnectBudget)
+        var presses = 0
+        var lastNames: [String] = []
+        report(Copy.waitingForPeer)
+        while Date() < deadline {
+            if shouldStop(mine) { return false }
+            if SessionLock.isLocked() {
+                report(Copy.stillLocked)
+                return true
+            }
+            if let canvas = driver.findCanvas(in: app) {
+                let tiles = driver.tiles(in: canvas)
+                lastNames = tiles.map(\.text).filter { !$0.isEmpty }
+                if let pair = TileMatching.selectPair(from: tiles) {
+                    let bounds = driver.frame(of: canvas)
+                    let plan = ArrangementPlanner.plan(top: pair.top.frame, bottom: pair.bottom.frame, bounds: bounds)
+                    if plan.alreadyCorrect {
+                        markSuccess()
+                        report(Copy.alreadyCorrect)
+                        return true
+                    }
+                    guard let drag = plan.drag else {
+                        report(Copy.dragFailed)
+                        AppLog.write(driver.debugDump(app))
+                        return true
+                    }
+                    report(Copy.arranging)
+                    let tile = drag.which == .top ? pair.top.frame : pair.bottom.frame
+                    driver.performDrag(drag, tileFrame: tile, session: session, useCover: true)
+                    if placed(in: app) {
+                        markSuccess()
+                        report(Copy.placed)
+                        return true
+                    }
+                    if let again = refreshedPair(in: app) {
+                        let retry = ArrangementPlanner.plan(
+                            top: again.top,
+                            bottom: again.bottom,
+                            bounds: bounds,
+                            overlap: 14
+                        )
+                        if retry.alreadyCorrect {
+                            markSuccess()
+                            report(Copy.placed)
+                            return true
+                        }
+                        if let drag2 = retry.drag {
+                            let tile2 = drag2.which == .top ? again.top : again.bottom
+                            driver.performDrag(drag2, tileFrame: tile2, session: session, useCover: false)
+                            if placed(in: app) {
+                                markSuccess()
+                                report(Copy.placed)
+                                return true
+                            }
+                        }
+                    }
+                    report(Copy.dragFailed)
+                    AppLog.write(driver.debugDump(app))
+                    return true
+                }
+            } else if presses < 3, let button = driver.findArrangeButton(in: app) {
+                driver.press(button)
+                presses += 1
+                if !sleep(1.0, token: mine) { return false }
+                continue
+            }
+            if !sleep(Timing.pollInterval, token: mine) { return false }
+        }
+        if presses == 0 {
+            report(Copy.peerNotFound)
+        } else if lastNames.isEmpty {
+            report(Copy.tilesMissing)
+        } else {
+            report(Copy.tilesNotMatched(lastNames))
+        }
+        AppLog.write(driver.debugDump(app))
+        return true
+    }
+
+    private func placed(in app: AXUIElement) -> Bool {
+        guard let pair = refreshedPair(in: app) else { return false }
+        return ArrangementPlanner.isCorrect(top: pair.top, bottom: pair.bottom)
+    }
+
+    private func refreshedPair(in app: AXUIElement) -> (top: CGRect, bottom: CGRect)? {
+        guard let canvas = driver.findCanvas(in: app) else { return nil }
+        guard let pair = TileMatching.selectPair(from: driver.tiles(in: canvas)) else { return nil }
+        return (pair.top.frame, pair.bottom.frame)
+    }
+
+    private func markSuccess() {
+        lock.lock()
+        lastSuccess = Date()
+        lock.unlock()
+    }
+
+    private func shouldStop(_ mine: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return stop || token != mine
+    }
+
+    private func wasReplaced(_ mine: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return token != mine
+    }
+
+    /// Returns false when the wait was cut short.
+    private func sleep(_ seconds: TimeInterval, token mine: Int) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if shouldStop(mine) { return false }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return true
+    }
+
+    private func report(_ text: String) {
+        AppLog.write(text)
+        let handler = onStatus
+        if Thread.isMainThread {
+            handler?(text)
+        } else {
+            DispatchQueue.main.async { handler?(text) }
+        }
+    }
+}

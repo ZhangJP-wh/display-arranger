@@ -1,0 +1,103 @@
+import Foundation
+
+enum DefaultsKey {
+    static let didShowClickHelp = "didShowClickHelp"
+    static let autoArrange = "autoArrangeEnabled"
+    static let loginItemUserDisabled = "loginItemUserDisabled"
+    static let didApplyDefaultLoginItem = "didApplyDefaultLoginItem"
+}
+
+enum Timing {
+    static let unlockSettle: TimeInterval = 6
+    static let wakeRecheck: TimeInterval = 8
+    static let reconnectBudget: TimeInterval = 60
+    static let pollInterval: TimeInterval = 4
+    static let successEchoCooldown: TimeInterval = 20
+}
+
+enum Copy {
+    static let appName = "显示器排列"
+
+    static let menuTip = "点一下打开排列页面。右键可以看到自动排列和退出。"
+    static let menuTipNeedsPermission = "还不能自动排列。点一下查看怎么允许。"
+
+    static let ready = "解锁后会自动排列。"
+    static let autoOff = "解锁后不会自动排列。需要时，在图标上点右键，选「现在排列」。"
+    static let needPermission = "还不能排列，请先允许辅助功能。"
+    static let waitingForPeer = "正在等另一台电脑连上…"
+    static let arranging = "正在排列屏幕…"
+    static let openingPage = "正在打开排列页面…"
+    static let arrangePageOpened = "排列页面已打开，可以自己拖动。"
+    static let arrangeButtonMissingManual = "已打开「显示器」。还没看到「排列...」。请确认另一台电脑已解锁并靠近，再点一次图标。"
+    static let alreadyCorrect = "位置本来就是对的。"
+    static let placed = "已经排好：大屏幕在上，小屏幕在下。"
+    static let dragFailed = "没有自动排好。请点菜单栏图标，自己拖一下。"
+    static let peerNotFound = "没有看到 Mac mini 的屏幕。请确认它已开机、已解锁，并且两台电脑靠近。"
+    static let tilesMissing = "打开了排列页面，但没有看到两块屏幕。"
+    static let settingsDidNotOpen = "没有打开「系统设置」。请再点一次试试。"
+    static let stillLocked = "屏幕还锁着，这次先不排列。"
+    static let loginOn = "已打开开机自动启动。"
+    static let loginOff = "已关闭开机自动启动。"
+    static let loginFailed = "开机启动没有改成功。请先把应用放进「应用程序」，再试一次。"
+    static let loginNeedsApproval = "开机启动还要你允许一下。请点「去允许开机自动启动」。"
+    static let permissionGranted = "已经允许。之后解锁这台电脑，会自动排列屏幕。"
+
+    static let openArrange = "打开排列页面"
+    static let arrangeNow = "现在排列"
+    static let autoArrange = "解锁后自动排列"
+    static let loginItem = "开机自动启动"
+    static let loginItemApprove = "去允许开机自动启动"
+    static let allowAccessibility = "去允许辅助功能"
+    static let accessibilityOn = "辅助功能：已允许"
+    static let howToUse = "怎么使用"
+    static let quit = "退出"
+
+    static let guidePermissionTitle = "需要你允许一件事"
+    static let guideWelcomeTitle = "图标在屏幕最上方"
+    static let openAccessibilitySettings = "打开辅助功能设置"
+    static let iAllowedIt = "我已经打开了"
+    static let later = "稍后"
+    static let gotIt = "知道了"
+    static let permissionStillMissing = "系统还没有允许。请确认「显示器排列」的开关已经打开，再点一次。如果列表里写的是 DisplayArranger，也是它。"
+
+    static let coverTitle = "正在排列屏幕…"
+    static let coverDetail = "请稍等，鼠标会自己动一下"
+
+    static let permissionBody = """
+    这个小工具会在你解锁电脑之后，自动把两块屏幕排好。
+
+    上面是 Ping 的 Mac mini（Redmi 大屏幕）。
+    下面是这台 MacBook Air 自己的屏幕，并且居中。
+
+    它要替你打开「系统设置」并拖动屏幕，所以需要「辅助功能」权限。辅助功能就是允许这个小工具帮你点按钮。
+
+    请这样做：
+    1. 点「打开辅助功能设置」。
+    2. 在列表里找到「显示器排列」，把开关打开。如果名字是 DisplayArranger，也是它。
+    3. 回到这个窗口，点「我已经打开了」。
+
+    以后怎么用：
+    点一下菜单栏图标，会打开排列页面，你可以自己拖。
+    在图标上点右键，可以马上自动排一次、开关开机启动，或者退出。
+
+    图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。浅色菜单栏上能看到一圈深色边。
+    """
+
+    static let welcomeBody = """
+    「显示器排列」已经在菜单栏里了。图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。
+
+    点一下图标：打开排列页面，你可以自己拖动屏幕。
+
+    在图标上点右键：
+    · 现在排列：马上自动排好
+    · 解锁后自动排列：解锁之后自己排
+    · 开机自动启动
+    · 退出
+
+    自动排好的样子：Mac mini 的大屏幕在上面，这台 Air 的小屏幕在下面，居中。
+    """
+
+    static func tilesNotMatched(_ names: [String]) -> String {
+        "没有对上两块屏幕。这次看到：\(names.joined(separator: "、"))。"
+    }
+}

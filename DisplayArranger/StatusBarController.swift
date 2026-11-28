@@ -1,0 +1,163 @@
+import AppKit
+
+final class StatusBarController: NSObject {
+    private var statusItem: NSStatusItem!
+    private let coordinator: ArrangeCoordinator
+    private let loginItems: LoginItemManager
+    private var statusText: String
+    private var trustTimer: Timer?
+    private var wasTrusted: Bool
+
+    init(coordinator: ArrangeCoordinator, loginItems: LoginItemManager) {
+        self.coordinator = coordinator
+        self.loginItems = loginItems
+        wasTrusted = AccessibilityPermission.isTrusted
+        statusText = wasTrusted ? Copy.ready : Copy.needPermission
+        super.init()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = statusItem.button {
+            button.image = MenuBarIcon.image
+            button.imageScaling = .scaleProportionallyDown
+            button.imagePosition = .imageOnly
+            button.target = self
+            button.action = #selector(handleClick(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.setAccessibilityLabel(Copy.appName)
+        }
+        refreshAppearance()
+        trustTimer = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] timer in
+            self?.refreshTrust()
+            if AccessibilityPermission.isTrusted {
+                timer.invalidate()
+            }
+        }
+    }
+
+    func setStatus(_ text: String) {
+        statusText = text
+    }
+
+    func refreshAppearance() {
+        let trusted = AccessibilityPermission.isTrusted
+        statusItem.button?.toolTip = trusted ? Copy.menuTip : Copy.menuTipNeedsPermission
+    }
+
+    @objc private func handleClick(_ sender: Any?) {
+        let event = NSApp.currentEvent
+        let secondary = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
+        if secondary {
+            showMenu()
+        } else {
+            coordinator.openArrangePage()
+        }
+    }
+
+    private func showMenu() {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+
+        let status = NSMenuItem(title: statusText, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+        if loginItems.needsApproval {
+            let extra = NSMenuItem(title: Copy.loginNeedsApproval, action: nil, keyEquivalent: "")
+            extra.isEnabled = false
+            menu.addItem(extra)
+        }
+        menu.addItem(.separator())
+
+        menu.addItem(item(Copy.openArrange, #selector(openArrange)))
+        let arrange = item(Copy.arrangeNow, #selector(arrangeNow))
+        arrange.isEnabled = AccessibilityPermission.isTrusted
+        menu.addItem(arrange)
+        menu.addItem(.separator())
+
+        let auto = item(Copy.autoArrange, #selector(toggleAuto))
+        auto.state = coordinator.autoArrangeEnabled ? .on : .off
+        menu.addItem(auto)
+
+        if loginItems.needsApproval {
+            menu.addItem(item(Copy.loginItemApprove, #selector(approveLogin)))
+        } else {
+            let login = item(Copy.loginItem, #selector(toggleLogin))
+            login.state = loginItems.isEnabled ? .on : .off
+            menu.addItem(login)
+        }
+        menu.addItem(.separator())
+
+        if AccessibilityPermission.isTrusted {
+            let allowed = item(Copy.accessibilityOn, nil)
+            allowed.isEnabled = false
+            menu.addItem(allowed)
+        } else {
+            menu.addItem(item(Copy.allowAccessibility, #selector(openAccessibility)))
+        }
+        menu.addItem(.separator())
+        menu.addItem(item(Copy.howToUse, #selector(showHelp)))
+        menu.addItem(item(Copy.quit, #selector(quit)))
+
+        guard let button = statusItem.button else { return }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height), in: button)
+    }
+
+    private func item(_ title: String, _ action: Selector?) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    private func refreshTrust() {
+        let trusted = AccessibilityPermission.isTrusted
+        guard trusted, !wasTrusted else { return }
+        wasTrusted = true
+        if statusText == Copy.needPermission {
+            setStatus(Copy.ready)
+        }
+        refreshAppearance()
+        GuideWindowController.shared.noteTrusted()
+    }
+
+    @objc private func openArrange() {
+        coordinator.openArrangePage()
+    }
+
+    @objc private func arrangeNow() {
+        coordinator.arrangeNow()
+    }
+
+    @objc private func toggleAuto() {
+        coordinator.autoArrangeEnabled.toggle()
+        setStatus(coordinator.autoArrangeEnabled ? Copy.ready : Copy.autoOff)
+    }
+
+    @objc private func toggleLogin() {
+        do {
+            try loginItems.setEnabled(!loginItems.isEnabled)
+            setStatus(loginItems.isEnabled ? Copy.loginOn : Copy.loginOff)
+        } catch {
+            setStatus(Copy.loginFailed)
+            AppLog.write("开机启动切换失败 \(error.localizedDescription)")
+        }
+    }
+
+    @objc private func approveLogin() {
+        loginItems.openSettings()
+    }
+
+    @objc private func openAccessibility() {
+        GuideWindowController.shared.showPermission()
+        SystemSettingsLinks.openAccessibility()
+    }
+
+    @objc private func showHelp() {
+        if AccessibilityPermission.isTrusted {
+            GuideWindowController.shared.showWelcome()
+        } else {
+            GuideWindowController.shared.showPermission()
+        }
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
+    }
+}

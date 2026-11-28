@@ -1,0 +1,387 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* AppDelegate.swift */; };
+		B10000000000000000000002 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* StatusBarController.swift */; };
+		B10000000000000000000003 /* GuideWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* GuideWindowController.swift */; };
+		B10000000000000000000004 /* UnlockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* UnlockMonitor.swift */; };
+		B10000000000000000000005 /* ArrangeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ArrangeCoordinator.swift */; };
+		B10000000000000000000006 /* SettingsDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* SettingsDriver.swift */; };
+		B10000000000000000000007 /* ArrangementLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* ArrangementLogic.swift */; };
+		B10000000000000000000008 /* LoginItemManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* LoginItemManager.swift */; };
+		B10000000000000000000009 /* SessionLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* SessionLock.swift */; };
+		B1000000000000000000000A /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* MenuBarIcon.swift */; };
+		B1000000000000000000000B /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* Copy.swift */; };
+		B1000000000000000000000C /* AppLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* AppLog.swift */; };
+		B1000000000000000000000D /* AccessibilityPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* AccessibilityPermission.swift */; };
+		B1000000000000000000000E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* Assets.xcassets */; };
+		B1000000000000000000000F /* ArrangementLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* ArrangementLogic.swift */; };
+		B10000000000000000000010 /* ArrangementLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* ArrangementLogicTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* GuideWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideWindowController.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* UnlockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockMonitor.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* ArrangeCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeCoordinator.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* SettingsDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDriver.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* ArrangementLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangementLogic.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* LoginItemManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemManager.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* SessionLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLock.swift; sourceTree = "<group>"; };
+		F1000000000000000000000A /* MenuBarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIcon.swift; sourceTree = "<group>"; };
+		F1000000000000000000000B /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* AppLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLog.swift; sourceTree = "<group>"; };
+		F1000000000000000000000D /* AccessibilityPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPermission.swift; sourceTree = "<group>"; };
+		F1000000000000000000000E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1000000000000000000000F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000000000000000000011 /* DisplayArranger.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DisplayArranger.entitlements; sourceTree = "<group>"; };
+		F10000000000000000000010 /* ArrangementLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangementLogicTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000020 /* DisplayArranger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisplayArranger.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000021 /* DisplayArrangerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayArrangerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		P10000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		P10000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000002 /* DisplayArranger */,
+				G10000000000000000000003 /* DisplayArrangerTests */,
+				G10000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000000000000000000002 /* DisplayArranger */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* AppDelegate.swift */,
+				F10000000000000000000002 /* StatusBarController.swift */,
+				F10000000000000000000003 /* GuideWindowController.swift */,
+				F10000000000000000000004 /* UnlockMonitor.swift */,
+				F10000000000000000000005 /* ArrangeCoordinator.swift */,
+				F10000000000000000000006 /* SettingsDriver.swift */,
+				F10000000000000000000007 /* ArrangementLogic.swift */,
+				F10000000000000000000008 /* LoginItemManager.swift */,
+				F10000000000000000000009 /* SessionLock.swift */,
+				F1000000000000000000000A /* MenuBarIcon.swift */,
+				F1000000000000000000000B /* Copy.swift */,
+				F1000000000000000000000C /* AppLog.swift */,
+				F1000000000000000000000D /* AccessibilityPermission.swift */,
+				F1000000000000000000000E /* Assets.xcassets */,
+				F1000000000000000000000F /* Info.plist */,
+				F10000000000000000000011 /* DisplayArranger.entitlements */,
+			);
+			path = DisplayArranger;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000003 /* DisplayArrangerTests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000010 /* ArrangementLogicTests.swift */,
+			);
+			path = DisplayArrangerTests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000020 /* DisplayArranger.app */,
+				F10000000000000000000021 /* DisplayArrangerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000000000000000000001 /* DisplayArranger */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000002 /* Build configuration list for PBXNativeTarget "DisplayArranger" */;
+			buildPhases = (
+				P10000000000000000000001 /* Sources */,
+				P10000000000000000000003 /* Frameworks */,
+				P10000000000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DisplayArranger;
+			productName = DisplayArranger;
+			productReference = F10000000000000000000020 /* DisplayArranger.app */;
+			productType = "com.apple.product-type.application";
+		};
+		T10000000000000000000002 /* DisplayArrangerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000003 /* Build configuration list for PBXNativeTarget "DisplayArrangerTests" */;
+			buildPhases = (
+				P10000000000000000000004 /* Sources */,
+				P10000000000000000000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DisplayArrangerTests;
+			productName = DisplayArrangerTests;
+			productReference = F10000000000000000000021 /* DisplayArrangerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					T10000000000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					T10000000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = T10000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = C10000000000000000000001 /* Build configuration list for PBXProject "DisplayArranger" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = G10000000000000000000001;
+			productRefGroup = G10000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000000000000000000001 /* DisplayArranger */,
+				T10000000000000000000002 /* DisplayArrangerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		P10000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* AppDelegate.swift in Sources */,
+				B10000000000000000000002 /* StatusBarController.swift in Sources */,
+				B10000000000000000000003 /* GuideWindowController.swift in Sources */,
+				B10000000000000000000004 /* UnlockMonitor.swift in Sources */,
+				B10000000000000000000005 /* ArrangeCoordinator.swift in Sources */,
+				B10000000000000000000006 /* SettingsDriver.swift in Sources */,
+				B10000000000000000000007 /* ArrangementLogic.swift in Sources */,
+				B10000000000000000000008 /* LoginItemManager.swift in Sources */,
+				B10000000000000000000009 /* SessionLock.swift in Sources */,
+				B1000000000000000000000A /* MenuBarIcon.swift in Sources */,
+				B1000000000000000000000B /* Copy.swift in Sources */,
+				B1000000000000000000000C /* AppLog.swift in Sources */,
+				B1000000000000000000000D /* AccessibilityPermission.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		P10000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000F /* ArrangementLogic.swift in Sources */,
+				B10000000000000000000010 /* ArrangementLogicTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_DYNAMIC_NO_PIC = NO;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DisplayArranger/DisplayArranger.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DisplayArranger/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air;
+				PRODUCT_NAME = DisplayArranger;
+			};
+			name = Debug;
+		};
+		D10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DisplayArranger/DisplayArranger.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DisplayArranger/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air;
+				PRODUCT_NAME = DisplayArranger;
+			};
+			name = Release;
+		};
+		D10000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air.tests;
+				PRODUCT_NAME = DisplayArrangerTests;
+				TEST_HOST = "";
+			};
+			name = Debug;
+		};
+		D10000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGNING_ALLOWED = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.displayarranger.air.tests;
+				PRODUCT_NAME = DisplayArrangerTests;
+				TEST_HOST = "";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C10000000000000000000001 /* Build configuration list for PBXProject "DisplayArranger" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000001 /* Debug */,
+				D10000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000000000000000000002 /* Build configuration list for PBXNativeTarget "DisplayArranger" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000003 /* Debug */,
+				D10000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000000000000000000003 /* Build configuration list for PBXNativeTarget "DisplayArrangerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000005 /* Debug */,
+				D10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E10000000000000000000001 /* Project object */;
+}

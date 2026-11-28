@@ -7,6 +7,7 @@ final class StatusBarController: NSObject {
     private var statusText: String
     private var trustTimer: Timer?
     private var wasTrusted: Bool
+    private var clickWork: DispatchWorkItem?
 
     init(coordinator: ArrangeCoordinator, loginItems: LoginItemManager) {
         self.coordinator = coordinator
@@ -46,10 +47,27 @@ final class StatusBarController: NSObject {
         let event = NSApp.currentEvent
         let secondary = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
         if secondary {
+            clickWork?.cancel()
+            clickWork = nil
             showMenu()
-        } else {
-            coordinator.openArrangePage()
+            return
         }
+        let count = event?.clickCount ?? 1
+        if count >= 2 {
+            clickWork?.cancel()
+            clickWork = nil
+            AppLog.write("连点两下图标，开始自动排列")
+            coordinator.arrangeNow()
+            return
+        }
+        clickWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.clickWork = nil
+            AppLog.write("点了一下图标，打开排列页面")
+            self?.coordinator.openArrangePage()
+        }
+        clickWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
     }
 
     private func showMenu() {

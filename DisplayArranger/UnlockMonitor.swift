@@ -4,10 +4,12 @@ import AppKit
 /// It is not a documented API, but it is the signal macOS actually posts when the
 /// lock screen goes away. Delivery is immediate so a background app still hears it.
 /// After a long sleep that notice is sometimes missing, so a wake is checked too,
-/// and ignored while the screen is still locked.
+/// and ignored while the screen is still locked. Screen-parameter changes are used
+/// to retry once Universal Control brings the other display back.
 final class UnlockMonitor: NSObject {
     private let coordinator: ArrangeCoordinator
     private var pending: DispatchWorkItem?
+    private var cycleStart: Date?
 
     init(coordinator: ArrangeCoordinator) {
         self.coordinator = coordinator
@@ -29,29 +31,62 @@ final class UnlockMonitor: NSObject {
             object: nil,
             suspensionBehavior: .deliverImmediately
         )
-        NSWorkspace.shared.notificationCenter.addObserver(
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(
             self,
             selector: #selector(didWake(_:)),
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        workspace.addObserver(
+            self,
+            selector: #selector(didWake(_:)),
+            name: NSWorkspace.screensDidWakeNotification,
+            object: nil
+        )
+        workspace.addObserver(
+            self,
+            selector: #selector(willSleep(_:)),
+            name: NSWorkspace.willSleepNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screensChanged(_:)),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
         AppLog.write("开始听解锁通知")
+        if coordinator.shouldArrangeOnLaunch() {
+            AppLog.write("启动时发现上次还没排完，按解锁来排列")
+            coordinator.noteUnlocked()
+            schedule(reason: "启动补排")
+        }
     }
 
     @objc private func screenUnlocked(_ notification: Notification) {
         AppLog.write("收到解锁通知")
-        schedule()
+        coordinator.noteUnlocked()
+        schedule(reason: "解锁")
     }
 
     @objc private func screenLocked(_ notification: Notification) {
         AppLog.write("收到锁屏通知")
-        pending?.cancel()
-        pending = nil
+        cancelPending()
+        cycleStart = nil
         coordinator.noteLocked()
     }
 
+    @objc private func willSleep(_ notification: Notification) {
+        AppLog.write("电脑准备睡眠")
+        cancelPending()
+        cycleStart = nil
+        coordinator.noteGoingToSleep()
+    }
+
     @objc private func didWake(_ notification: Notification) {
-        AppLog.write("电脑已唤醒")
+        let name = notification.name.rawValue
+        AppLog.write("电脑已唤醒（\(name)）")
         DispatchQueue.main.asyncAfter(deadline: .now() + Timing.wakeRecheck) { [weak self] in
             guard let self else { return }
             if SessionLock.isLocked() {
@@ -59,18 +94,37 @@ final class UnlockMonitor: NSObject {
                 return
             }
             AppLog.write("唤醒后屏幕没有锁，按解锁来排列")
-            self.schedule()
+            self.coordinator.noteUnlocked()
+            self.schedule(reason: "唤醒")
         }
     }
 
-    private func schedule() {
+    @objc private func screensChanged(_ notification: Notification) {
+        guard coordinator.shouldRetryAfterScreenChange() else { return }
+        if SessionLock.isLocked() { return }
+        AppLog.write("屏幕有变化，再试一次自动排列")
+        schedule(reason: "屏幕变化")
+    }
+
+    /// Coalesce unlock, wake, and display-change into one attempt after things settle.
+    private func schedule(reason: String) {
         guard coordinator.autoArrangeEnabled else { return }
-        if pending != nil { return }
+        if cycleStart == nil { cycleStart = Date() }
+        let elapsed = Date().timeIntervalSince(cycleStart ?? Date())
+        let remainingCap = Timing.unlockCoalesceCap - elapsed
+        let delay = max(0, min(Timing.unlockSettle, remainingCap))
+        cancelPending()
         let work = DispatchWorkItem { [weak self] in
             self?.pending = nil
             self?.coordinator.arrangeAfterUnlock()
         }
         pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Timing.unlockSettle, execute: work)
+        AppLog.write("将在\(Int(delay.rounded()))秒后尝试排列（\(reason)）")
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func cancelPending() {
+        pending?.cancel()
+        pending = nil
     }
 }

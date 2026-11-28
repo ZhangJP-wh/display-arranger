@@ -14,6 +14,7 @@ final class ArrangeCoordinator {
     private var stop = false
     private var userArranging = false
     private var lastSuccess = Date.distantPast
+    private var retryUntil = Date.distantPast
 
     var onStatus: ((String) -> Void)?
 
@@ -30,7 +31,11 @@ final class ArrangeCoordinator {
     func arrangeAfterUnlock() {
         guard autoArrangeEnabled else { return }
         lock.lock()
-        let skip = userArranging || busy || Date().timeIntervalSince(lastSuccess) < Timing.successEchoCooldown
+        // Do not let a leftover "user is arranging manually" flag block unlock.
+        // Opening the arrange page used to leave that flag on, and a missed
+        // lock notice would then skip the next unlock entirely.
+        userArranging = false
+        let skip = busy || Date().timeIntervalSince(lastSuccess) < Timing.successEchoCooldown
         lock.unlock()
         if skip {
             AppLog.write("这次解锁不重复排列")
@@ -61,8 +66,43 @@ final class ArrangeCoordinator {
         userArranging = false
         lastSuccess = .distantPast
         stop = true
+        openRetryWindow()
         lock.unlock()
+        setPendingArrange(true)
         AppLog.write("屏幕已锁，停下正在做的排列")
+    }
+
+    func noteGoingToSleep() {
+        lock.lock()
+        userArranging = false
+        lastSuccess = .distantPast
+        stop = true
+        openRetryWindow()
+        lock.unlock()
+        setPendingArrange(true)
+        AppLog.write("电脑即将睡眠，记下醒来后要再排列")
+    }
+
+    func noteUnlocked() {
+        lock.lock()
+        userArranging = false
+        openRetryWindow()
+        lock.unlock()
+        setPendingArrange(true)
+    }
+
+    func shouldArrangeOnLaunch() -> Bool {
+        guard autoArrangeEnabled, pendingArrange else { return false }
+        return !SessionLock.isLocked()
+    }
+
+    func shouldRetryAfterScreenChange() -> Bool {
+        guard autoArrangeEnabled, !SessionLock.isLocked() else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        if busy { return false }
+        if Date().timeIntervalSince(lastSuccess) < Timing.successEchoCooldown { return false }
+        return Date() < retryUntil
     }
 
     private func enqueue(_ mode: Mode) {
@@ -273,7 +313,21 @@ final class ArrangeCoordinator {
     private func markSuccess() {
         lock.lock()
         lastSuccess = Date()
+        retryUntil = .distantPast
         lock.unlock()
+        setPendingArrange(false)
+    }
+
+    private var pendingArrange: Bool {
+        UserDefaults.standard.bool(forKey: DefaultsKey.pendingUnlockArrange)
+    }
+
+    private func setPendingArrange(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey: DefaultsKey.pendingUnlockArrange)
+    }
+
+    private func openRetryWindow() {
+        retryUntil = Date().addingTimeInterval(Timing.peerRetryWindow)
     }
 
     private func shouldStop(_ mine: Int) -> Bool {

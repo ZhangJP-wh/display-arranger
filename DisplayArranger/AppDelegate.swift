@@ -1,17 +1,36 @@
 import AppKit
+import Darwin
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// NSApplication.delegate is weak; keep the instance alive for the whole run.
     private static var retained: AppDelegate?
+    /// Held for the process lifetime so a second instance exits instead of showing two icons.
+    private static var instanceLockFd: Int32 = -1
 
     static func main() {
+        guard claimSoleInstance() else { exit(0) }
         let delegate = AppDelegate()
         retained = delegate
         let app = NSApplication.shared
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         app.run()
+    }
+
+    private static func claimSoleInstance() -> Bool {
+        let dir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/显示器排列", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let path = dir.appendingPathComponent("instance.lock").path
+        let fd = open(path, O_CREAT | O_RDWR, 0o644)
+        guard fd >= 0 else { return true }
+        if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            close(fd)
+            return false
+        }
+        instanceLockFd = fd
+        return true
     }
 
     private var statusBar: StatusBarController?
@@ -40,6 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AppLog.write("正在退出")
     }
 
     private func presentFirstRunIfNeeded() {

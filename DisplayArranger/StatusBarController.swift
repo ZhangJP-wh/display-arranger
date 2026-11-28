@@ -8,6 +8,8 @@ final class StatusBarController: NSObject {
     private var trustTimer: Timer?
     private var wasTrusted: Bool
     private var clickWork: DispatchWorkItem?
+    /// Status bar buttons often report clickCount as 1 even for a real double-click.
+    private var lastLeftClickAt: TimeInterval = 0
 
     init(coordinator: ArrangeCoordinator, loginItems: LoginItemManager) {
         self.coordinator = coordinator
@@ -49,13 +51,21 @@ final class StatusBarController: NSObject {
         if secondary {
             clickWork?.cancel()
             clickWork = nil
+            lastLeftClickAt = 0
             showMenu()
             return
         }
-        let count = event?.clickCount ?? 1
-        if count >= 2 {
+        let now = ProcessInfo.processInfo.systemUptime
+        let interval = NSEvent.doubleClickInterval
+        let eventCount = event?.clickCount ?? 0
+        let isDouble = eventCount >= 2 || (lastLeftClickAt > 0 && (now - lastLeftClickAt) <= interval)
+        lastLeftClickAt = now
+        let intervalText = String(format: "%.2f", interval)
+        AppLog.write("菜单栏点击 clickCount=\(eventCount) 间隔阈值=\(intervalText)秒 判定连点=\(isDouble)")
+        if isDouble {
             clickWork?.cancel()
             clickWork = nil
+            lastLeftClickAt = 0
             AppLog.write("连点两下图标，开始自动排列")
             coordinator.arrangeNow()
             return

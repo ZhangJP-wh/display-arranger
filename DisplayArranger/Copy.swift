@@ -63,7 +63,7 @@ enum Copy {
     static let iAllowedIt = "我已经打开了"
     static let later = "稍后"
     static let gotIt = "知道了"
-    static let permissionStillMissing = "系统还没有允许。请确认「显示器排列」的开关已经打开，再点一次。如果列表里写的是 DisplayArranger，也是它。"
+    static let permissionStillMissing = "系统还没有允许。请在「设备控制和数据访问」或「辅助功能」里打开「显示器排列」的开关。如果开关看起来已经开着，请先关掉再打开；还不行的话，用列表下面的减号删掉它，再重新打开开关。"
 
     static let coverTitle = "正在排列屏幕…"
     static let coverDetail = "请稍等，鼠标会自己动一下"
@@ -78,7 +78,7 @@ enum Copy {
 
     请这样做：
     1. 点「打开辅助功能设置」。
-    2. 在列表里找到「显示器排列」，把开关打开。如果名字是 DisplayArranger，也是它。
+    2. 在「设备控制和数据访问」或「辅助功能」列表里找到「显示器排列」，把开关打开。如果名字是 DisplayArranger，也是它。
     3. 回到这个窗口，点「我已经打开了」。
 
     以后怎么用：

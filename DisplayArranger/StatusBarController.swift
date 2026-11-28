@@ -98,6 +98,7 @@ final class StatusBarController: NSObject {
         let arrange = item(Copy.arrangeNow, #selector(arrangeNow))
         arrange.isEnabled = AccessibilityPermission.isTrusted
         menu.addItem(arrange)
+        menu.addItem(item(Copy.wakeMini, #selector(wakeMini)))
         menu.addItem(.separator())
 
         let auto = item(Copy.autoArrange, #selector(toggleAuto))
@@ -151,6 +152,10 @@ final class StatusBarController: NSObject {
 
     @objc private func arrangeNow() {
         coordinator.arrangeNow()
+    }
+
+    @objc private func wakeMini() {
+        coordinator.wakeMini()
     }
 
     @objc private func toggleAuto() {

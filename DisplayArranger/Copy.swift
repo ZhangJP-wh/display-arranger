@@ -18,12 +18,16 @@ enum Timing {
     static let peerRetryWindow: TimeInterval = 180
     /// Do not keep postponing the first attempt forever if screens keep changing.
     static let unlockCoalesceCap: TimeInterval = 20
+    /// How long to wait for Mac mini to appear after a wake signal, if it is not already reachable.
+    static let wakeWaitBudget: TimeInterval = 25
+    /// Pause between reachability checks while waiting for the mini to wake.
+    static let wakePingInterval: TimeInterval = 1.5
 }
 
 enum Copy {
     static let appName = "显示器排列"
 
-    static let menuTip = "点一下或连点两下，都会先检查是否已连接 Mac mini，再自动排列。右键可以看到更多选项。"
+    static let menuTip = "点一下或连点两下，都会先试着唤醒 Mac mini，再检查是否已连接，然后自动排列。右键可以手动唤醒，或看更多选项。"
     static let menuTipNeedsPermission = "还不能自动排列。点一下查看怎么允许。"
 
     static let ready = "解锁后会自动排列。"
@@ -47,6 +51,12 @@ enum Copy {
     static let loginFailed = "开机启动没有改成功。请先把应用放进「应用程序」，再试一次。"
     static let loginNeedsApproval = "开机启动还要你允许一下。请点「去允许开机自动启动」。"
     static let permissionGranted = "已经允许。之后解锁这台电脑，会自动排列屏幕。"
+
+    static let wakeMini = "唤醒 Mac mini"
+    static let wakingMini = "正在唤醒 Mac mini…"
+    static let wakeSent = "已经发出唤醒信号。"
+    static let wakeSucceeded = "Mac mini 已经醒了。"
+    static let wakeNotSent = "没有发出唤醒信号。请确认这台电脑已经连上家里的网络。"
 
     static let openArrange = "打开排列页面"
     static let arrangeNow = "现在排列"
@@ -83,8 +93,8 @@ enum Copy {
     3. 回到这个窗口，点「我已经打开了」。
 
     以后怎么用：
-    点一下或连点两下菜单栏图标，都会先检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排一次。
-    在图标上点右键，可以打开排列页面自己拖、马上自动排一次、开关开机启动，或者退出。
+    点一下或连点两下菜单栏图标，都会先试着唤醒 Mac mini，再检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排一次。
+    在图标上点右键，可以唤醒 Mac mini、打开排列页面自己拖、马上自动排一次、开关开机启动，或者退出。
 
     图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。浅色菜单栏上能看到一圈深色边。
     """
@@ -92,11 +102,12 @@ enum Copy {
     static let welcomeBody = """
     「显示器排列」已经在菜单栏里了。图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。
 
-    点一下或连点两下图标：先检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排好。
+    点一下或连点两下图标：先试着唤醒 Mac mini，再检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排好。
 
     在图标上点右键：
-    · 打开排列页面：先连上另一台电脑，再打开页面给你自己拖
-    · 现在排列：马上自动排好
+    · 打开排列页面：先试着唤醒并连上另一台电脑，再打开页面给你自己拖
+    · 现在排列：先试着唤醒，再马上自动排好
+    · 唤醒 Mac mini：发出唤醒信号，把它从睡眠中叫醒
     · 解锁后自动排列：解锁之后自己排
     · 开机自动启动
     · 退出

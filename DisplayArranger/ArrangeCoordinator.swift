@@ -4,6 +4,7 @@ final class ArrangeCoordinator {
     private enum Mode {
         case automatic
         case manual
+        case wakeOnly
     }
 
     private let queue = DispatchQueue(label: "local.displayarranger.arrange", qos: .userInitiated)
@@ -59,6 +60,10 @@ final class ArrangeCoordinator {
             GuideWindowController.shared.close()
         }
         enqueue(.manual)
+    }
+
+    func wakeMini() {
+        enqueue(.wakeOnly)
     }
 
     func noteLocked() {
@@ -137,6 +142,11 @@ final class ArrangeCoordinator {
 
         guard !shouldStop(mine) else { return }
 
+        if mode == .wakeOnly {
+            finalReported = runWakeOnly(token: mine)
+            return
+        }
+
         guard AccessibilityPermission.isTrusted else {
             finalReported = true
             report(Copy.needPermission)
@@ -156,6 +166,8 @@ final class ArrangeCoordinator {
             report(Copy.stillLocked)
             return
         }
+
+        if !prepareMini(token: mine) { return }
 
         if mode == .manual {
             report(Copy.openingPage)
@@ -369,6 +381,92 @@ final class ArrangeCoordinator {
         lock.lock()
         defer { lock.unlock() }
         return token != mine
+    }
+
+    private func runWakeOnly(token mine: Int) -> Bool {
+        report(Copy.wakingMini)
+        let sent = WakeOnLan.sendMagicPackets()
+        logWake(sent)
+        let alreadyUp = WakeOnLan.isMiniReachable()
+        if alreadyUp {
+            AppLog.write("Mac mini 已经能连上，发出唤醒信号后不再等待。")
+            report(sent.didSend ? Copy.wakeSent : Copy.wakeNotSent)
+            return true
+        }
+        if !sent.didSend {
+            report(Copy.wakeNotSent)
+            return true
+        }
+        AppLog.write("还没连上 Mac mini，已发出唤醒信号，正在等待它醒来…")
+        switch waitForMini(token: mine) {
+        case .cancelled:
+            return false
+        case .reachable:
+            AppLog.write("等待结束后，Mac mini 已经能连上。")
+            report(Copy.wakeSucceeded)
+            return true
+        case .stillUnreachable:
+            AppLog.write("等待结束，仍未连上 Mac mini。")
+            report(Copy.wakeSent)
+            return true
+        }
+    }
+
+    /// Send a wake packet first. Wait only when the mini is not already reachable.
+    /// Returns false if this session was cancelled.
+    private func prepareMini(token mine: Int) -> Bool {
+        let sent = WakeOnLan.sendMagicPackets()
+        logWake(sent)
+        let alreadyUp = WakeOnLan.isMiniReachable()
+        if alreadyUp {
+            AppLog.write("Mac mini 已经能连上，发出唤醒信号后不再等待。")
+            return !shouldStop(mine)
+        }
+        if !sent.didSend {
+            AppLog.write("没有发出唤醒信号，继续后面的排列步骤。")
+            return !shouldStop(mine)
+        }
+        report(Copy.wakingMini)
+        AppLog.write("还没连上 Mac mini，已发出唤醒信号，正在等待它醒来…")
+        switch waitForMini(token: mine) {
+        case .cancelled:
+            return false
+        case .reachable:
+            AppLog.write("等待结束后，Mac mini 已经能连上。")
+            return true
+        case .stillUnreachable:
+            AppLog.write("等待结束，仍未连上 Mac mini，继续后面的步骤。")
+            return !shouldStop(mine)
+        }
+    }
+
+    private enum WakeWait {
+        case reachable
+        case stillUnreachable
+        case cancelled
+    }
+
+    private func waitForMini(token mine: Int) -> WakeWait {
+        let deadline = Date().addingTimeInterval(Timing.wakeWaitBudget)
+        var lastResend = Date()
+        while Date() < deadline {
+            if shouldStop(mine) { return .cancelled }
+            if !sleep(Timing.wakePingInterval, token: mine) { return .cancelled }
+            if WakeOnLan.isMiniReachable() { return .reachable }
+            if Date().timeIntervalSince(lastResend) >= 5 {
+                let resent = WakeOnLan.sendMagicPackets()
+                AppLog.write("再次发出唤醒信号。成功 \(resent.packetsSent)/\(resent.packetsAttempted)。")
+                lastResend = Date()
+            }
+        }
+        return .stillUnreachable
+    }
+
+    private func logWake(_ result: WakeSendResult) {
+        AppLog.write(result.logLine)
+        for error in result.errors {
+            AppLog.write("唤醒发送失败：\(error)")
+        }
     }
 
     /// Returns false when the wait was cut short.

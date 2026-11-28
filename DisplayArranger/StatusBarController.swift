@@ -73,8 +73,8 @@ final class StatusBarController: NSObject {
         clickWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             self?.clickWork = nil
-            AppLog.write("点了一下图标，打开排列页面")
-            self?.coordinator.openArrangePage()
+            AppLog.write("点了一下图标，开始自动排列")
+            self?.coordinator.arrangeNow()
         }
         clickWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)

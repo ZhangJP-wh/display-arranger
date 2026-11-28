@@ -9,7 +9,7 @@ enum DefaultsKey {
 }
 
 enum Timing {
-    static let unlockSettle: TimeInterval = 6
+    static let unlockSettle: TimeInterval = 3
     static let wakeRecheck: TimeInterval = 8
     static let reconnectBudget: TimeInterval = 60
     static let pollInterval: TimeInterval = 4
@@ -23,11 +23,11 @@ enum Timing {
 enum Copy {
     static let appName = "显示器排列"
 
-    static let menuTip = "点一下打开排列页面。连点两下会自动排一次。右键可以看到更多选项。"
+    static let menuTip = "点一下或连点两下，都会先检查是否已连接 Mac mini，再自动排列。右键可以看到更多选项。"
     static let menuTipNeedsPermission = "还不能自动排列。点一下查看怎么允许。"
 
     static let ready = "解锁后会自动排列。"
-    static let autoOff = "解锁后不会自动排列。需要时，连点两下图标，或在图标上点右键，选「现在排列」。"
+    static let autoOff = "解锁后不会自动排列。需要时，点一下图标，或在图标上点右键，选「现在排列」。"
     static let needPermission = "还不能排列，请先允许辅助功能。"
     static let linkingPeer = "正在连接键盘和鼠标到 Mac mini…"
     static let waitingForPeer = "正在等另一台电脑连上…"
@@ -83,9 +83,8 @@ enum Copy {
     3. 回到这个窗口，点「我已经打开了」。
 
     以后怎么用：
-    点一下菜单栏图标，会打开排列页面，你可以自己拖。
-    连点两下图标，会马上自动排一次。
-    在图标上点右键，可以马上自动排一次、开关开机启动，或者退出。
+    点一下或连点两下菜单栏图标，都会先检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排一次。
+    在图标上点右键，可以打开排列页面自己拖、马上自动排一次、开关开机启动，或者退出。
 
     图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。浅色菜单栏上能看到一圈深色边。
     """
@@ -93,11 +92,10 @@ enum Copy {
     static let welcomeBody = """
     「显示器排列」已经在菜单栏里了。图标在屏幕最上方：两块白色的小屏幕叠在一起，上面那块更宽。
 
-    点一下图标：打开排列页面，你可以自己拖动屏幕。
-
-    连点两下图标：马上自动排好。
+    点一下或连点两下图标：先检查是否已勾选「连接键盘和鼠标至 Ping的Mac mini」，再自动排好。
 
     在图标上点右键：
+    · 打开排列页面：先连上另一台电脑，再打开页面给你自己拖
     · 现在排列：马上自动排好
     · 解锁后自动排列：解锁之后自己排
     · 开机自动启动

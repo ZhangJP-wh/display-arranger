@@ -56,10 +56,13 @@ final class SettingsDriver {
         session.window = waitForWindow(app, timeout: 8)
         if session.window == nil {
             AppLog.write("系统设置的窗口还没出现")
-        } else if !activate, let window = session.window {
-            park(window)
         }
+        // Always bring Settings forward. After a lid close, a parked or
+        // inactive window often has no accessibility content, so the "+"
+        // menu cannot be found.
+        focus(session)
         Thread.sleep(forTimeInterval: 0.6)
+        session.window = preferredWindow(of: app) ?? session.window
         return session
     }
 
@@ -127,43 +130,58 @@ final class SettingsDriver {
     /// First step of automatic arrange: tick “连接键盘和鼠标至 Ping的Mac mini”
     /// in the Displays “+” menu, so Universal Control is actually connected.
     /// Never chooses the same computer under “镜像鼠标至”.
-    func ensureKeyboardLinked(in app: AXUIElement, session: SettingsSession) -> KeyboardLinkResult {
-        if findCanvas(in: app) != nil {
-            AppLog.write("排列页面已打开，另一台电脑已经连上")
-            return .alreadyLinked
-        }
-        if pageShowsPeerDisplay(in: app) {
-            AppLog.write("显示器页面已经能看到 Mac mini，不必再勾选")
-            return .alreadyLinked
-        }
-
-        focus(session)
-        Thread.sleep(forTimeInterval: 0.35)
-        guard let add = findAddDisplayControl(in: app) else {
-            AppLog.write("没有找到显示器页的「+」按钮")
-            AppLog.write(debugDump(app))
-            return .failed
-        }
-        press(add)
-        Thread.sleep(forTimeInterval: 0.55)
-
-        if let item = findLinkPeerMenuItem(in: app) {
-            if isMenuItemChecked(item) {
-                AppLog.write("「连接键盘和鼠标至 Ping的Mac mini」已经勾选")
+    func ensureKeyboardLinked(in app: AXUIElement, session: SettingsSession, timeout: TimeInterval = 18) -> KeyboardLinkResult {
+        // The arrange sheet hides the "+" menu. Close it first, then always
+        // open the menu and inspect the checkbox — even if the peer display
+        // already appears on the page.
+        if findCanvas(in: resolvedRoot(session, app)) != nil || findCanvas(in: app) != nil {
+            AppLog.write("先关掉排列页面，再检查连接菜单")
+            if !pressDone(in: app) {
                 postEscape()
-                Thread.sleep(forTimeInterval: 0.2)
-                return .alreadyLinked
             }
-            if press(item) {
-                AppLog.write("已勾选「连接键盘和鼠标至 Ping的Mac mini」")
-                Thread.sleep(forTimeInterval: 1.2)
-                return .enabled
-            }
+            Thread.sleep(forTimeInterval: 0.45)
         }
 
-        AppLog.write("菜单里没有找到「连接键盘和鼠标至 Ping的Mac mini」")
-        AppLog.write(debugDump(app))
-        postEscape()
+        let deadline = Date().addingTimeInterval(timeout)
+        var attempts = 0
+        while Date() < deadline {
+            attempts += 1
+            reopenDisplays(session)
+            focus(session)
+            Thread.sleep(forTimeInterval: attempts == 1 ? 0.6 : 0.4)
+            session.window = preferredWindow(of: app) ?? session.window
+
+            guard let add = findAddDisplayControl(among: accessibilityRoots(including: app)) else {
+                AppLog.write("第\(attempts)次还没看到显示器页的「+」按钮")
+                continue
+            }
+            AppLog.write("第\(attempts)次点开「+」菜单")
+            press(add)
+            Thread.sleep(forTimeInterval: 0.55)
+
+            if let item = findLinkPeerMenuItem(among: accessibilityRoots(including: app)) {
+                if isMenuItemChecked(item) {
+                    AppLog.write("「连接键盘和鼠标至 Ping的Mac mini」已经勾选")
+                    postEscape()
+                    Thread.sleep(forTimeInterval: 0.2)
+                    return .alreadyLinked
+                }
+                if press(item) {
+                    AppLog.write("已勾选「连接键盘和鼠标至 Ping的Mac mini」")
+                    waitForPeerAfterLinking(session: session, app: app)
+                    return .enabled
+                }
+            }
+
+            AppLog.write("「+」菜单已打开，但没有找到「连接键盘和鼠标至 Ping的Mac mini」")
+            postEscape()
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+
+        AppLog.write("多次尝试后仍没有完成「连接键盘和鼠标至 Ping的Mac mini」")
+        for root in accessibilityRoots(including: app) {
+            AppLog.write(debugDump(root))
+        }
         return .failed
     }
 
@@ -231,17 +249,34 @@ final class SettingsDriver {
 
     func debugDump(_ root: AXUIElement) -> String {
         var lines: [String] = []
-        walk(root, limit: 2500) { element in
-            guard lines.count < 120 else { return true }
-            let role = self.role(of: element)
-            let names = self.labels(of: element)
-            let interesting = role == "AXWindow" || role == "AXSheet" || role == "AXButton"
-                || role == "AXImage" || !names.isEmpty
-            guard interesting else { return false }
-            let box = self.frame(of: element)
-            let title = names.joined(separator: " | ")
-            lines.append("\(role) [\(Int(box.minX)),\(Int(box.minY)) \(Int(box.width))x\(Int(box.height))] \(title)")
-            return false
+        let start: [AXUIElement]
+        if role(of: root) == "AXApplication" {
+            start = windows(of: root) + [root]
+        } else {
+            start = [root]
+        }
+        for item in start {
+            walk(item, limit: 2500) { element in
+                guard lines.count < 160 else { return true }
+                let role = self.role(of: element)
+                let names = self.labels(of: element)
+                let interesting = role == "AXWindow" || role == "AXSheet" || role == "AXButton"
+                    || role == "AXPopUpButton" || role == "AXMenuButton" || role == "AXCheckBox"
+                    || role == "AXImage" || role == "AXMenu" || role == "AXMenuItem"
+                    || !names.isEmpty
+                guard interesting else { return false }
+                if (role == "AXMenuItem" || role == "AXMenuBarItem" || role == "AXMenuBar")
+                    && !names.contains(where: SettingsLabels.isAddDisplayControl)
+                    && !names.contains(where: SettingsLabels.isLinkKeyboardSection)
+                    && !names.contains(where: SettingsLabels.isPeerComputer) {
+                    return false
+                }
+                let box = self.frame(of: element)
+                let title = names.joined(separator: " | ")
+                lines.append("\(role) [\(Int(box.minX)),\(Int(box.minY)) \(Int(box.width))x\(Int(box.height))] \(title)")
+                return false
+            }
+            if lines.count >= 160 { break }
         }
         return lines.joined(separator: "\n")
     }
@@ -307,9 +342,96 @@ final class SettingsDriver {
             seen += 1
             if seen > limit { return }
             if visit(node) { return }
-            let kids = children(of: node)
+            let kids = childrenToWalk(of: node)
             if !kids.isEmpty { stack.append(contentsOf: kids) }
         }
+    }
+
+    /// Application elements often keep windows in AXWindows, not in AXChildren
+    /// (children may be only the menu bar). Search windows first.
+    private func childrenToWalk(of node: AXUIElement) -> [AXUIElement] {
+        let kids = children(of: node)
+        guard role(of: node) == "AXApplication" else { return kids }
+        var extra: [AXUIElement] = []
+        for window in windows(of: node) {
+            let already = kids.contains { CFEqual($0, window) }
+            if !already { extra.append(window) }
+        }
+        // Push children first, then windows, so windows are popped first.
+        return kids + extra
+    }
+
+    private func reopenDisplays(_ session: SettingsSession) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") else {
+            return
+        }
+        onMainSync {
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
+            configuration.addsToRecentItems = false
+            NSWorkspace.shared.open(url, configuration: configuration)
+        }
+        if let running = session.runningApp {
+            let app = AXUIElementCreateApplication(running.processIdentifier)
+            session.appElement = app
+            session.window = waitForWindow(app, timeout: 3) ?? session.window
+        }
+    }
+
+    private func resolvedRoot(_ session: SettingsSession, _ app: AXUIElement) -> AXUIElement {
+        session.window ?? preferredWindow(of: app) ?? app
+    }
+
+    private func accessibilityRoots(including app: AXUIElement) -> [AXUIElement] {
+        var roots = [app]
+        var seen = Set<pid_t>()
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: SettingsSession.bundleID).first {
+            seen.insert(running.processIdentifier)
+        }
+        for running in NSWorkspace.shared.runningApplications {
+            let bid = running.bundleIdentifier ?? ""
+            let name = running.localizedName ?? ""
+            let match = bid.contains("Displays-Settings")
+                || bid.contains("PreferenceDisplays")
+                || bid.hasSuffix("DisplaysSettings")
+                || name == "Displays"
+            guard match, seen.insert(running.processIdentifier).inserted else { continue }
+            let element = AXUIElementCreateApplication(running.processIdentifier)
+            AXUIElementSetMessagingTimeout(element, Float(5))
+            roots.append(element)
+            AppLog.write("另外检查进程：\(bid.isEmpty ? name : bid)")
+        }
+        return roots
+    }
+
+    private func findAddDisplayControl(among roots: [AXUIElement]) -> AXUIElement? {
+        for root in roots {
+            if let found = findAddDisplayControl(in: root) { return found }
+            for window in windows(of: root) {
+                if let found = findAddDisplayControl(in: window) { return found }
+            }
+        }
+        return nil
+    }
+
+    private func findLinkPeerMenuItem(among roots: [AXUIElement]) -> AXUIElement? {
+        for root in roots {
+            if let found = findLinkPeerMenuItem(in: root) { return found }
+        }
+        return nil
+    }
+
+    private func waitForPeerAfterLinking(session: SettingsSession, app: AXUIElement) {
+        let end = Date().addingTimeInterval(8)
+        while Date() < end {
+            session.window = preferredWindow(of: app) ?? session.window
+            if pageShowsPeerDisplay(in: resolvedRoot(session, app)) || pageShowsPeerDisplay(in: app) {
+                AppLog.write("勾选后已看到 Mac mini 的屏幕")
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        AppLog.write("勾选后还没看到 Mac mini 的屏幕，将继续尝试排列")
     }
 
     private func park(_ window: AXUIElement) {

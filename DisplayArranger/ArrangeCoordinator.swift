@@ -161,7 +161,7 @@ final class ArrangeCoordinator {
             report(Copy.openingPage)
         }
 
-        guard let opened = driver.begin(activate: mode == .manual) else {
+        guard let opened = driver.begin(activate: true) else {
             finalReported = true
             report(Copy.settingsDidNotOpen)
             if mode == .manual {
@@ -192,6 +192,12 @@ final class ArrangeCoordinator {
 
     private func runManual(session: SettingsSession, token mine: Int) -> Bool {
         guard let app = session.appElement else { return false }
+        report(Copy.linkingPeer)
+        let link = driver.ensureKeyboardLinked(in: app, session: session)
+        AppLog.write("连接键盘和鼠标：\(link.rawValue)")
+        if link == .enabled {
+            if !sleep(2.0, token: mine) { return false }
+        }
         let deadline = Date().addingTimeInterval(12)
         var presses = 0
         while Date() < deadline {
@@ -224,13 +230,30 @@ final class ArrangeCoordinator {
         var presses = 0
         var lastNames: [String] = []
         report(Copy.linkingPeer)
-        let link = driver.ensureKeyboardLinked(in: app, session: session)
+        var link = driver.ensureKeyboardLinked(in: app, session: session)
         AppLog.write("连接键盘和鼠标：\(link.rawValue)")
+        while link == .failed, Date() < deadline {
+            if shouldStop(mine) { return false }
+            if SessionLock.isLocked() {
+                report(Copy.stillLocked)
+                return true
+            }
+            if !sleep(Timing.pollInterval, token: mine) { return false }
+            report(Copy.linkingPeer)
+            link = driver.ensureKeyboardLinked(in: app, session: session, timeout: 12)
+            AppLog.write("连接键盘和鼠标：\(link.rawValue)")
+        }
+        if link == .failed {
+            report(Copy.peerNotFound)
+            AppLog.write(driver.debugDump(app))
+            return true
+        }
         if link == .enabled {
             if !sleep(2.0, token: mine) { return false }
         }
         report(Copy.waitingForPeer)
         while Date() < deadline {
+
             if shouldStop(mine) { return false }
             if SessionLock.isLocked() {
                 report(Copy.stillLocked)

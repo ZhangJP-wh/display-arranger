@@ -43,6 +43,7 @@ enum Copy {
     static let placed = "已经排好：大屏幕在上，小屏幕在下，并且左右居中。"
     static let dragFailed = "没有自动排好。请点菜单栏图标，自己拖一下。"
     static let peerNotFound = "没有看到 Mac mini 的屏幕。请确认它已开机、已解锁，两台电脑靠近，并且「显示器」里已勾选「连接键盘和鼠标至 Ping的Mac mini」。"
+    static let linkAttemptsExhausted = "没有连上 Mac mini，这次先停在这里。需要时再点一下图标试试。"
     static let tilesMissing = "打开了排列页面，但没有看到两块屏幕。"
     static let settingsDidNotOpen = "没有打开「系统设置」。请再点一次试试。"
     static let stillLocked = "屏幕还锁着，这次先不排列。"

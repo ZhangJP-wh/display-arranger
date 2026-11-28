@@ -33,7 +33,7 @@
 		B10000000000000000000018 /* ScreenLightClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* ScreenLightClient.swift */; };
 		B10000000000000000000019 /* ScreenLightProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* ScreenLightProtocol.swift */; };
 		B1000000000000000000001A /* ScreenLightProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000018 /* ScreenLightProtocolTests.swift */; };
-		B1000000000000000000001B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000030 /* main.swift */; };
+		B1000000000000000000001B /* ScreenLightHelperMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000030 /* ScreenLightHelperMain.swift */; };
 		B1000000000000000000001C /* ScreenLightServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000031 /* ScreenLightServer.swift */; };
 		B1000000000000000000001D /* HelperAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* HelperAgent.swift */; };
 		B1000000000000000000001E /* ScreenLightProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* ScreenLightProtocol.swift */; };
@@ -65,7 +65,7 @@
 		F10000000000000000000016 /* ScreenLightProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightProtocol.swift; sourceTree = "<group>"; };
 		F10000000000000000000017 /* ScreenLightClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightClient.swift; sourceTree = "<group>"; };
 		F10000000000000000000018 /* ScreenLightProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightProtocolTests.swift; sourceTree = "<group>"; };
-		F10000000000000000000030 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000030 /* ScreenLightHelperMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightHelperMain.swift; sourceTree = "<group>"; };
 		F10000000000000000000031 /* ScreenLightServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLightServer.swift; sourceTree = "<group>"; };
 		F10000000000000000000032 /* HelperAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperAgent.swift; sourceTree = "<group>"; };
 		F10000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -150,7 +150,7 @@
 		G10000000000000000000005 /* ScreenLightHelper */ = {
 			isa = PBXGroup;
 			children = (
-				F10000000000000000000030 /* main.swift */,
+				F10000000000000000000030 /* ScreenLightHelperMain.swift */,
 				F10000000000000000000031 /* ScreenLightServer.swift */,
 				F10000000000000000000032 /* HelperAgent.swift */,
 				F10000000000000000000033 /* Info.plist */,
@@ -317,7 +317,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B1000000000000000000001B /* main.swift in Sources */,
+				B1000000000000000000001B /* ScreenLightHelperMain.swift in Sources */,
 				B1000000000000000000001C /* ScreenLightServer.swift in Sources */,
 				B1000000000000000000001D /* HelperAgent.swift in Sources */,
 				B1000000000000000000001E /* ScreenLightProtocol.swift in Sources */,
@@ -371,7 +371,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -395,7 +395,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DisplayArranger/Info.plist;
@@ -453,7 +453,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ScreenLightHelper/Info.plist;
@@ -473,7 +473,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CODE_SIGNING_ALLOWED = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ScreenLightHelper/Info.plist;

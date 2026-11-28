@@ -156,6 +156,6 @@ enum HelperLog {
                 try? data.write(to: url)
             }
         }
-        text.withCString { fputs($0, stderr) }
+        _ = text.withCString { fputs($0, stderr) }
     }
 }
